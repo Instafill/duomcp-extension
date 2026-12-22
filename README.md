@@ -57,9 +57,9 @@ pack is **data**. The server can send a newer one, but it can't add code or wide
 Steps that run today: `navigate`, `read`, `click`, `fill`, `native`. Most of the work is in `native` functions compiled
 into the extension, so a new site needs a release.
 
-## Guarantees, and where to check them
+## Guarantees
 
-| | |
+| what | where to check |
 |---|---|
 | Only the listed sites | static `host_permissions` in [`manifest.json`](packages/extension/manifest.json), URL check in [`recipe`](packages/recipe/src/index.ts) |
 | Paced, with daily caps (Etsy: 1 page load / 30 s) | [`limits.ts`](packages/extension/src/limits.ts); [`pacer.ts`](packages/extension/src/pacer.ts) blocks early loads with a `declarativeNetRequest` rule on its own tab only |
