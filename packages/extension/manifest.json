@@ -1,0 +1,18 @@
+{
+  "manifest_version": 3,
+  "name": "Duo MCP",
+  "version": "0.3.0",
+  "description": "Lets your AI agent work in your own browser on the sites you turn on (Etsy first), through site-specific tools, paced like a person.",
+  "icons": { "16": "icons/icon16.png", "48": "icons/icon48.png", "128": "icons/icon128.png" },
+  "action": { "default_popup": "popup.html", "default_icon": { "16": "icons/icon16.png", "48": "icons/icon48.png" } },
+  "options_ui": { "page": "options.html", "open_in_tab": true },
+  "permissions": ["storage", "alarms", "notifications", "tabs", "scripting", "webNavigation", "declarativeNetRequest"],
+  "host_permissions": ["https://duomcp.com/*", "http://localhost:8787/*", "https://www.etsy.com/*", "https://etsy.com/*"],
+  "background": { "service_worker": "background.js", "type": "module" },
+  "content_scripts": [
+    { "matches": ["https://duomcp.com/connect*", "http://localhost:8787/connect*", "https://duomcp.com/link/*", "http://localhost:8787/link/*"], "js": ["connect.js"], "run_at": "document_idle" },
+    { "matches": ["https://www.etsy.com/your/shops/me/*"], "js": ["native/etsy-page.js"], "world": "MAIN", "run_at": "document_idle" },
+    { "matches": ["https://www.etsy.com/your/shops/me/*"], "js": ["bridge.js"], "world": "ISOLATED", "run_at": "document_start" },
+    { "matches": ["https://www.etsy.com/*", "https://etsy.com/*"], "js": ["watch.js"], "world": "ISOLATED", "run_at": "document_idle" }
+  ]
+}

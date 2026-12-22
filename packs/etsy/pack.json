@@ -1,0 +1,542 @@
+{
+  "id": "etsy",
+  "name": "Etsy",
+  "version": "1.3.0",
+  "minInterpreter": "1",
+  "domains": [
+    "www.etsy.com",
+    "etsy.com"
+  ],
+  "pacing": {
+    "minGapMs": 30000,
+    "jitterMs": 4000,
+    "dailyCaps": {
+      "pageLoads": 200,
+      "runs": 40
+    }
+  },
+  "loggedOut": {
+    "urlMatches": "/signin"
+  },
+  "restricted": {
+    "textIncludes": "temporarily restricted|unusual activity|too many requests|are you a robot|verify you are human"
+  },
+  "schemas": {
+    "listing": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "maxLength": 140
+        },
+        "description": {
+          "type": "string"
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 20
+          },
+          "maxItems": 13,
+          "description": "The exact set of tags: missing ones are added, others removed."
+        },
+        "category": {
+          "type": "string",
+          "description": "Category name as Etsy shows it, e.g. 'Giclée Prints'."
+        },
+        "price": {
+          "type": "number"
+        },
+        "quantity": {
+          "type": "integer"
+        },
+        "sku": {
+          "type": "string"
+        },
+        "photo_urls": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "format": "uri"
+          },
+          "maxItems": 10,
+          "x-duo-fetch": "image",
+          "description": "https links to the photos, in order. Duo MCP downloads them and uploads them to the listing."
+        },
+        "photo_mode": {
+          "type": "string",
+          "enum": [
+            "append",
+            "replace"
+          ],
+          "description": "When the listing already has photos."
+        },
+        "variations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "options": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "link_photos": {
+                "type": "boolean",
+                "description": "Let buyers see a photo per option of this variation."
+              }
+            },
+            "required": [
+              "name",
+              "options"
+            ]
+          },
+          "maxItems": 2
+        },
+        "rows": {
+          "type": "array",
+          "description": "One row per variation combination.",
+          "items": {
+            "type": "object",
+            "properties": {
+              "opts": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "price": {
+                "type": "number"
+              },
+              "sku": {
+                "type": "string"
+              },
+              "quantity": {
+                "type": "integer"
+              },
+              "enabled": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "opts"
+            ]
+          }
+        },
+        "personalization": {
+          "type": "array",
+          "description": "Custom options shown to buyers.",
+          "items": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "text",
+                  "list",
+                  "file"
+                ]
+              },
+              "title": {
+                "type": "string"
+              },
+              "instructions": {
+                "type": "string",
+                "maxLength": 120
+              },
+              "required": {
+                "type": "boolean"
+              },
+              "max": {
+                "type": "integer"
+              },
+              "options": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "required": [
+              "type",
+              "title"
+            ]
+          }
+        },
+        "processing_profile": {
+          "type": "string",
+          "description": "Text found in the processing profile's name."
+        },
+        "shipping_profile": {
+          "type": "string",
+          "description": "Text found in the shipping profile's name."
+        },
+        "returns_policy": {
+          "type": "string",
+          "description": "Text found in the return policy's name."
+        },
+        "who_made": {
+          "type": "string"
+        },
+        "when_made": {
+          "type": "string"
+        },
+        "is_supply": {
+          "type": "boolean"
+        },
+        "production_partners": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "attributes": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Dropdown attributes by label, e.g. {\"Orientation\": \"Vertical\"}."
+        },
+        "save": {
+          "type": "string",
+          "enum": [
+            "check",
+            "draft",
+            "publish"
+          ],
+          "default": "check",
+          "description": "check: fill and read back, save nothing. draft: save as a draft. publish: publish, only if every field read back as planned."
+        },
+        "photo_order": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "description": "Reorder the listing's photos as they are after upload: positions from 1, e.g. [8, 1, 2] puts the current 8th photo first."
+        },
+        "shipping_index": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "When two shipping profiles match shipping_profile, which one (1 = first)."
+        }
+      }
+    }
+  },
+  "tools": [
+    {
+      "id": "etsy_create_listing",
+      "kind": "write",
+      "description": "Create a new Etsy listing in the seller's own shop, through Etsy's listing editor in their browser. Fills every field given, reads the editor back and reports what differs. Saves nothing unless save is 'draft' or 'publish'.",
+      "inputFrom": "listing",
+      "steps": [
+        {
+          "id": "open",
+          "op": "navigate",
+          "url": "https://www.etsy.com/your/shops/me/listing-editor/create"
+        },
+        {
+          "id": "run",
+          "op": "native",
+          "fn": "etsy.editor.run",
+          "args": {
+            "mode": "create",
+            "input": "{{input}}"
+          }
+        }
+      ]
+    },
+    {
+      "id": "etsy_edit_listing",
+      "kind": "write",
+      "description": "Change an existing Etsy listing. Only the fields given are touched; the editor is read back afterwards. Saves nothing unless save is 'draft' or 'publish'.",
+      "inputFrom": "listing",
+      "inputExtra": {
+        "properties": {
+          "listing_id": {
+            "type": "string",
+            "description": "The listing's number, from its address."
+          }
+        },
+        "required": [
+          "listing_id"
+        ]
+      },
+      "steps": [
+        {
+          "id": "open",
+          "op": "navigate",
+          "url": "https://www.etsy.com/your/shops/me/listing-editor/edit/{{input.listing_id}}"
+        },
+        {
+          "id": "run",
+          "op": "native",
+          "fn": "etsy.editor.run",
+          "args": {
+            "mode": "edit",
+            "input": "{{input}}"
+          }
+        }
+      ]
+    },
+    {
+      "id": "etsy_copy_listing",
+      "kind": "write",
+      "description": "Make a new Etsy listing as a copy of an existing one, then change the fields given. Saves nothing unless save is 'draft' or 'publish'.",
+      "inputFrom": "listing",
+      "inputExtra": {
+        "properties": {
+          "listing_id": {
+            "type": "string",
+            "description": "The listing to copy."
+          }
+        },
+        "required": [
+          "listing_id"
+        ]
+      },
+      "steps": [
+        {
+          "id": "open",
+          "op": "navigate",
+          "url": "https://www.etsy.com/your/shops/me/listing-editor/copy/{{input.listing_id}}"
+        },
+        {
+          "id": "run",
+          "op": "native",
+          "fn": "etsy.editor.run",
+          "args": {
+            "mode": "copy",
+            "input": "{{input}}"
+          }
+        }
+      ]
+    },
+    {
+      "id": "etsy_read_listing",
+      "kind": "read",
+      "description": "Read every field of an Etsy listing as the listing editor shows it (title, description, tags, price, variations, profiles, photos count).",
+      "input": {
+        "type": "object",
+        "properties": {
+          "listing_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "listing_id"
+        ]
+      },
+      "steps": [
+        {
+          "id": "open",
+          "op": "navigate",
+          "url": "https://www.etsy.com/your/shops/me/listing-editor/edit/{{input.listing_id}}"
+        },
+        {
+          "id": "read",
+          "op": "native",
+          "fn": "etsy.editor.read",
+          "args": {}
+        }
+      ]
+    },
+    {
+      "id": "etsy_list_reviews",
+      "kind": "read",
+      "description": "List the shop's recent reviews (buyer, stars when shown, listing, review text, when) and whether each still has no public response. Etsy lets a seller post one public response under each review.",
+      "input": {
+        "type": "object",
+        "properties": {
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 60,
+            "description": "How many recent reviews to read (default 20)."
+          },
+          "unanswered": {
+            "type": "boolean",
+            "description": "Only reviews without a public response yet."
+          }
+        }
+      },
+      "steps": [
+        {
+          "id": "open",
+          "op": "navigate",
+          "url": "https://www.etsy.com/your/shops/me/dashboard/activity"
+        },
+        {
+          "id": "read",
+          "op": "native",
+          "fn": "etsy.reviews.list",
+          "args": {
+            "input": "{{input}}"
+          }
+        }
+      ]
+    },
+    {
+      "id": "etsy_reply_review",
+      "kind": "write",
+      "description": "Post the shop's public response under one buyer's review (for example a thank-you). Posts nothing unless post is true: without it the tool finds the review and says what it would post. Etsy allows one response per review, shown publicly, and once it is posted the buyer can no longer edit their review. Post only text the seller approved.",
+      "input": {
+        "type": "object",
+        "properties": {
+          "buyer": {
+            "type": "string",
+            "description": "The buyer's name as etsy_list_reviews shows it (or their profile id)."
+          },
+          "listing": {
+            "type": "string",
+            "description": "Words from the listing's title, when the buyer reviewed more than one listing."
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 840,
+            "description": "The public response, up to 840 characters."
+          },
+          "post": {
+            "type": "boolean",
+            "description": "true to post it; otherwise only check."
+          }
+        },
+        "required": [
+          "buyer",
+          "text"
+        ]
+      },
+      "steps": [
+        {
+          "id": "open",
+          "op": "navigate",
+          "url": "https://www.etsy.com/your/shops/me/dashboard/activity"
+        },
+        {
+          "id": "reply",
+          "op": "native",
+          "fn": "etsy.reviews.reply",
+          "args": {
+            "input": "{{input}}"
+          }
+        }
+      ]
+    },
+    {
+      "id": "etsy_list_conversations",
+      "kind": "read",
+      "description": "List the shop's conversations with buyers, newest first: buyer, the last message's start, when, and flags (unread, help request, whether the shop replied last). Each has a conversation id for etsy_read_conversation and etsy_send_message.",
+      "input": {
+        "type": "object",
+        "properties": {
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50,
+            "description": "How many conversations (default 20)."
+          },
+          "unread_only": {
+            "type": "boolean",
+            "description": "Only unread conversations."
+          }
+        }
+      },
+      "steps": [
+        {
+          "id": "open",
+          "op": "navigate",
+          "url": "https://www.etsy.com/messages/all"
+        },
+        {
+          "id": "read",
+          "op": "native",
+          "fn": "etsy.messages.list",
+          "args": {
+            "input": "{{input}}"
+          }
+        }
+      ]
+    },
+    {
+      "id": "etsy_read_conversation",
+      "kind": "read",
+      "description": "Read one conversation with a buyer, oldest message first, each marked BUYER or SHOP with its day and time, plus the order it is about (number, item, digital or physical). The buyer's email address is never returned.",
+      "input": {
+        "type": "object",
+        "properties": {
+          "conversation_id": {
+            "type": "string",
+            "pattern": "^[0-9]{6,12}$",
+            "description": "The conversation's number, from etsy_list_conversations."
+          }
+        },
+        "required": [
+          "conversation_id"
+        ]
+      },
+      "steps": [
+        {
+          "id": "open",
+          "op": "navigate",
+          "url": "https://www.etsy.com/messages/{{input.conversation_id}}"
+        },
+        {
+          "id": "read",
+          "op": "native",
+          "fn": "etsy.messages.read",
+          "args": {
+            "input": "{{input}}"
+          }
+        }
+      ]
+    },
+    {
+      "id": "etsy_send_message",
+      "kind": "write",
+      "description": "Send a private message to the buyer in an existing conversation. Sends nothing unless send is true: without it the tool opens the conversation and says what it would send. Read the conversation first, and send only words the seller approved or that the seller's own rules allow.",
+      "input": {
+        "type": "object",
+        "properties": {
+          "conversation_id": {
+            "type": "string",
+            "pattern": "^[0-9]{6,12}$",
+            "description": "The conversation's number, from etsy_list_conversations."
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 4000,
+            "description": "The message."
+          },
+          "send": {
+            "type": "boolean",
+            "description": "true to send it; otherwise only check."
+          }
+        },
+        "required": [
+          "conversation_id",
+          "text"
+        ]
+      },
+      "steps": [
+        {
+          "id": "open",
+          "op": "navigate",
+          "url": "https://www.etsy.com/messages/{{input.conversation_id}}"
+        },
+        {
+          "id": "send",
+          "op": "native",
+          "fn": "etsy.messages.send",
+          "args": {
+            "input": "{{input}}"
+          }
+        }
+      ]
+    }
+  ]
+}

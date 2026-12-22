@@ -1,0 +1,95 @@
+{
+  "intro": "These are the tools your AI gets when you paste your Etsy link into Claude, ChatGPT or another AI app. Each one works in Etsy's own Shop Manager pages, in your browser, signed in as you, at a person's pace: one Etsy page at a time with a pause between, and a daily cap. Nothing is saved, published or posted unless the request says so.",
+  "tools": {
+    "etsy_create_listing": {
+      "title": "Create a listing",
+      "summary": "Opens Etsy's \"New listing\" page and fills it in: photos, category, title, description, tags, price, variations, shipping and the rest.",
+      "marks": [
+        "Photos, added from links your AI gives",
+        "Category, picked by name",
+        "Save as draft, only when asked for a draft",
+        "Publish, only when asked to publish and every field read back as planned"
+      ],
+      "alt": "Etsy's New listing page. Red boxes mark 1 the photo upload area, 2 the category field, 3 the Save as draft button and 4 the Publish button."
+    },
+    "etsy_edit_listing": {
+      "title": "Edit a listing",
+      "summary": "Opens one of your listings in Etsy's editor and changes only the fields named in the request, then reads the editor back and reports anything that differs.",
+      "marks": [
+        "Title",
+        "Description",
+        "Publish changes, only when asked to save"
+      ],
+      "alt": "Etsy's listing editor for a car blueprint poster. Red boxes mark 1 the title field, 2 the description field and 3 the Publish changes button."
+    },
+    "etsy_copy_listing": {
+      "title": "Copy a listing",
+      "summary": "Starts from Etsy's \"Copy\" of an existing listing, so photos, variations and profiles come along, then changes what the request names (a new title, price or size).",
+      "marks": [
+        "The copied photos",
+        "Save as draft, only when asked for a draft",
+        "Publish copy, only when asked to publish"
+      ],
+      "alt": "Etsy's copy page for a listing. Red boxes mark 1 the copied photo grid, 2 the Save as draft button and 3 the Publish copy button."
+    },
+    "etsy_read_listing": {
+      "title": "Read a listing",
+      "summary": "Reads every section of a listing as the editor shows it and hands your AI a summary: title, description, tags, category, price, quantity, variations with SKUs and prices, profiles and photo count. Changes nothing.",
+      "marks": [
+        "Each section of the editor",
+        "Variations",
+        "SKU of each option",
+        "Price of each option"
+      ],
+      "alt": "Etsy's listing editor at its Item options section. Red boxes mark 1 the section tabs, 2 the Manage variations button, 3 an option's SKU and 4 its price."
+    },
+    "etsy_list_reviews": {
+      "title": "List reviews",
+      "summary": "Reads the reviews in your Shop Manager's recent activity: who left each one, the stars, the listing, what they wrote and when, and whether you have already answered. Changes nothing.",
+      "marks": [
+        "The Reviews filter",
+        "A review: buyer, listing, stars, text, date",
+        "Another review still waiting for your response"
+      ],
+      "alt": "Etsy's Shop Manager recent activity filtered to Reviews. Red boxes mark 1 the Reviews filter and 2 and 3 two five-star reviews. The buyer names and review texts are stand-ins."
+    },
+    "etsy_reply_review": {
+      "title": "Thank a buyer for a review",
+      "summary": "Posts your public response under one review, for example a thank-you. Without post set to true it only finds the review and shows what it would post. Etsy allows one response per review, and once it is posted the buyer can no longer edit their review, so your AI should show you the words first.",
+      "marks": [
+        "Your response, up to 840 characters",
+        "Post a public response, pressed only with post: true"
+      ],
+      "alt": "A review on Etsy's Shop Manager with the public response box open. Red boxes mark 1 the response text and 2 the Post a public response button. Names and texts are stand-ins."
+    },
+    "etsy_list_conversations": {
+      "title": "List conversations",
+      "summary": "Reads your Etsy inbox: who wrote, the start of the last message, when, and whether it is unread, a help request, or already answered by you. Changes nothing.",
+      "marks": [
+        "All conversations",
+        "A conversation: buyer, last message, when",
+        "A help request"
+      ],
+      "alt": "Etsy's Messages inbox. Red boxes mark 1 the All folder, 2 a conversation row and 3 a Help request flag. Names and texts are stand-ins."
+    },
+    "etsy_read_conversation": {
+      "title": "Read a conversation",
+      "summary": "Reads one conversation, oldest message first, each marked as the buyer's or yours with its time, and the order it is about (number, item, digital or physical). The buyer's email address is never passed on. Changes nothing.",
+      "marks": [
+        "The buyer's message",
+        "Your message",
+        "The order: number, item, personalization"
+      ],
+      "alt": "An Etsy conversation. Red boxes mark 1 a buyer's message, 2 the shop's message and 3 the order panel. Names, texts, the email and the order number are stand-ins."
+    },
+    "etsy_send_message": {
+      "title": "Send a message",
+      "summary": "Writes your message in a conversation and presses Send. Without send set to true it only opens the conversation and says what it would send, so your AI can show you the words first. It confirms by finding the message in the conversation.",
+      "marks": [
+        "Your message",
+        "Send, pressed only with send: true"
+      ],
+      "alt": "The reply box of an Etsy conversation with a message typed in. Red boxes mark 1 the message and 2 the Send button. Names and texts are stand-ins."
+    }
+  }
+}
