@@ -69,7 +69,7 @@ test('poll loop: hello, calls answered, packsRev change says hello again, 401 fo
   assert.deepEqual(paths.slice(0, 2), ['/ext/hello', '/ext/poll']);
   assert.equal(paths.filter((p) => p === '/ext/hello').length, 2, 'hello again after packsRev changed');
   assert.ok(sent.every((s) => s.auth === 'Bearer tok123'), 'every request carries the device token');
-  assert.deepEqual(sent[0].body, { version: '0.2.0', interpreter: '1', packs: ['etsy'] });
+  assert.deepEqual(sent[0].body, { version: '0.2.0', interpreter: '1', packs: ['etsy', 'midjourney'], serves: [] }, 'no serves setting: every site');
   const res = sent.find((s) => s.path === '/ext/result');
   assert.equal(res.body.id, 'c1'); assert.equal(res.body.ok, false); assert.match(res.body.error, /no tool etsy_nope/);
   assert.equal(store.token, undefined, '401 forgets the token');
@@ -247,4 +247,19 @@ test('pair.txt: an unpaired browser links itself once from the connect link in i
     await Conn.pairFromFile();
     assert.equal(pairs.length, 1, 'no file, nothing to do');
   } finally { Conn.disconnect(true); globalThis.fetch = orig; }
+});
+
+test('serves: the settings page list wins; without it serves.txt in the extension folder; ids only', async () => {
+  const Cfg = await import('../.test-build/config.js');
+  const orig = globalThis.fetch;
+  globalThis.chrome.runtime.getURL = (p) => 'chrome-extension://duo/' + p;
+  globalThis.fetch = async (url) => (String(url).endsWith('/serves.txt') ? new Response('midjourney,\n etsy  BAD!id\n', { status: 200 }) : orig(url));
+  try {
+    delete store.serves;
+    assert.deepEqual(await Cfg.getServes(), ['midjourney', 'etsy']);
+    await Cfg.setServes(['etsy', '../x']);
+    assert.deepEqual(await Cfg.getServes(), ['etsy']);
+    await Cfg.setServes(null);
+    assert.deepEqual(await Cfg.getServes(), ['midjourney', 'etsy']);
+  } finally { globalThis.fetch = orig; delete store.serves; }
 });

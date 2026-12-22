@@ -1,4 +1,9 @@
 {
+  "title": "Etsy MCP: tools for Claude and ChatGPT in your Etsy shop | Duo MCP",
+  "description": "Etsy MCP server for Claude, ChatGPT and other AI apps: create, edit and copy Etsy listings and answer reviews from your AI, in your own browser. Every tool explained with screenshots.",
+  "writeLabel": "Changes your shop when asked",
+  "shotsNote": "Screenshots: Etsy’s own Shop Manager pages, with the parts each tool uses marked in red. Buyer names and review texts are stand-ins.",
+  "jobExample": "a listing with many photos",
   "intro": "These are the tools your AI gets when you paste your Etsy link into Claude, ChatGPT or another AI app. Each one works in Etsy's own Shop Manager pages, in your browser, signed in as you, at a person's pace: one Etsy page at a time with a pause between, and a daily cap. Nothing is saved, published or posted unless the request says so.",
   "tools": {
     "etsy_create_listing": {

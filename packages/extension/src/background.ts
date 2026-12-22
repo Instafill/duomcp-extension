@@ -62,7 +62,7 @@ async function handle(m: any, sender: chrome.runtime.MessageSender): Promise<unk
       if (!ext) return { ok: false, error: "not allowed" };
       const acct = await Cfg.getAccount();
       const packs = await Promise.all(Packs.all().map(async (p) => ({ ...(await Pacer.status(p)), on: Packs.isEnabled(p.id) })));
-      return { ok: true, base: await Cfg.getBase(), paired: !!acct, email: acct?.email || "", conn: Conn.status(), packs, version: Cfg.version() };
+      return { ok: true, base: await Cfg.getBase(), paired: !!acct, email: acct?.email || "", conn: Conn.status(), packs, version: Cfg.version(), serves: await Cfg.getServes() };
     }
     case "lift": {
       if (!ext) return { ok: false, error: "not allowed" };
@@ -74,6 +74,12 @@ async function handle(m: any, sender: chrome.runtime.MessageSender): Promise<unk
       if (!ext) return { ok: false, error: "not allowed" };
       try { await Cfg.setBase(String(m.base)); } catch (e: any) { return { ok: false, error: String(e.message || e) }; }
       Conn.disconnect(); await Conn.connect();
+      return { ok: true };
+    }
+    case "setServes": {
+      if (!ext) return { ok: false, error: "not allowed" };
+      await Cfg.setServes(Array.isArray(m.serves) ? m.serves.map(String) : null);
+      Conn.disconnect(); await Conn.connect(); // the next hello tells the server
       return { ok: true };
     }
     case "forget": {

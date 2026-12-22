@@ -25,5 +25,5 @@ fs.cpSync(path.join(here, 'icons'), path.join(dist, 'icons'), { recursive: true 
 fs.writeFileSync(path.join(dist, 'manifest.json'), JSON.stringify(manifest, null, 2));
 
 // pure modules for the tests
-await esbuild.build({ ...common, entryPoints: { pure: 'src/pure.ts', conn: 'src/conn.ts', files: 'src/files.ts' }, format: 'esm', platform: 'node', outdir: path.join(here, '.test-build'), absWorkingDir: here });
+await esbuild.build({ ...common, entryPoints: { pure: 'src/pure.ts', conn: 'src/conn.ts', files: 'src/files.ts', config: 'src/config.ts', mjjudge: 'src/native/midjourney/judge.ts' }, format: 'esm', platform: 'node', outdir: path.join(here, '.test-build'), absWorkingDir: here });
 console.log('dist/ built, version', manifest.version);

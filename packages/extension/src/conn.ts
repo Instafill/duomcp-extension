@@ -27,7 +27,7 @@ let lastResub = 0;
 let queue: Promise<unknown> = Promise.resolve(); // one call at a time: there is one Duo MCP tab
 
 const POLL_TIMEOUT_MS = 15000; // the server answers a poll at once
-export const timing = { doneShownMs: 5000, keepaliveMs: 20000 }; // tests shorten these
+export const timing = { doneShownMs: 5000, keepaliveMs: 20000, pushHoldMs: 60000 }; // tests shorten these
 /** Wait before the next poll after an empty answer: the server's retryAfterMs (default 3000), kept within 1-60 s. */
 export const pollWait = (v: unknown) => { const n = Number(v); return Number.isFinite(n) && v != null ? Math.min(60000, Math.max(1000, n)) : 3000; };
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -126,7 +126,7 @@ export async function resubscribe(): Promise<void> {
 
 // ---- one round: hello when needed, then one poll ----
 async function hello(acct: Cfg.Account): Promise<void> {
-  const r = await call(acct, "/ext/hello", { version: Cfg.version(), interpreter: String(INTERPRETER), packs: Packs.bundledIds() });
+  const r = await call(acct, "/ext/hello", { version: Cfg.version(), interpreter: String(INTERPRETER), packs: Packs.bundledIds(), serves: await Cfg.getServes() });
   if (r.email) await chrome.storage.local.set({ email: String(r.email) });
   Packs.apply(Array.isArray(r.packs) ? (r.packs as PackManifest[]) : []);
   packsRev = String(r.packsRev ?? "");
@@ -223,7 +223,11 @@ export async function onPush(payload: { kind?: string; tool?: string } | null): 
   try {
     const r = await round(acct);
     calls = r.calls;
-    outcomes = await r.outcomes;
+    // The push event is not held open for the whole call: Edge stopped the worker about 3 minutes into a Midjourney
+    // call that waited for its pictures (2026-12-22). After PUSH_HOLD_MS the call carries on under hold() (the keepalive),
+    // and its end closes the notification (handleCall).
+    const capped = await Promise.race([r.outcomes, sleep(timing.pushHoldMs).then(() => null)]);
+    if (capped) outcomes = capped;
   } catch (e: any) {
     if (e instanceof Unauthorized) { await Cfg.forget(); state = "unpaired"; pushOn = false; }
   }
@@ -266,6 +270,8 @@ async function handleCall(acct: Cfg.Account, m: { id: string; pack: string; tool
   } finally {
     release();
     await chrome.storage.session?.remove("duoRunning").catch(() => undefined);
+    // a long call outlives its push event: close the "Working on" notification here too
+    for (const n of await sw()?.getNotifications({ tag: "duo-job" }).catch(() => [] as Notification[]) || []) n.close();
   }
 }
 

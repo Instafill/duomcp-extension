@@ -25,6 +25,23 @@ export async function forget(): Promise<void> { await chrome.storage.local.remov
 
 export const version = () => chrome.runtime.getManifest().version;
 
+/** The sites this browser takes calls for (empty = every site). Set on the settings page; a browser nobody can click in
+ * (a server's shop browser) takes them from `serves.txt` in the extension's folder (site ids, comma or line separated).
+ * When the user has several browsers, a call goes to one that names its site before one that serves every site. */
+export async function getServes(): Promise<string[]> {
+  const { serves } = await chrome.storage.local.get("serves");
+  if (Array.isArray(serves)) return serves.map(String);
+  try {
+    const r = await fetch(chrome.runtime.getURL("serves.txt"));
+    if (r.ok) return (await r.text()).split(/[\s,]+/).map((s) => s.trim()).filter((s) => /^[a-z0-9-]{1,40}$/.test(s));
+  } catch { /* no file */ }
+  return [];
+}
+export async function setServes(list: string[] | null): Promise<void> {
+  if (list === null) await chrome.storage.local.remove("serves");
+  else await chrome.storage.local.set({ serves: list.filter((s) => /^[a-z0-9-]{1,40}$/.test(s)) });
+}
+
 /** "Chrome on Windows", "Edge on macOS". */
 export function deviceName(): string {
   const ua = (navigator as any).userAgentData;

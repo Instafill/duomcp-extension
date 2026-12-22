@@ -1,0 +1,47 @@
+{
+  "title": "Midjourney MCP: Midjourney tools for Claude and ChatGPT | Duo MCP",
+  "description": "Midjourney MCP server for Claude, ChatGPT and other AI apps: imagine, edit, upscale and vary pictures on midjourney.com from your AI, in your own signed-in browser. Every tool explained.",
+  "intro": "These are the tools your AI gets when you turn Midjourney on and paste your Midjourney link into Claude, ChatGPT or another AI app. Each one works in midjourney.com's own pages, in your browser, signed in as you. Pictures are made on your own Midjourney plan and spend its GPU time.",
+  "warning": "Midjourney's terms of service do not allow automated use of the site. Using these tools can lead Midjourney to limit or close your account, and that risk is yours. Duo MCP keeps it small: one job per call, at most 150 jobs a day, and it stops for the day if Midjourney shows a human check. Midjourney is off until you turn it on in your account.",
+  "writeLabel": "Spends Midjourney time when asked",
+  "jobExample": "a picture that takes a few minutes",
+  "shotsNote": "Screenshots: midjourney.com's own pages, with the parts each tool uses marked in red. The pictures and prompts shown are our own.",
+  "tools": {
+    "mj_status": {
+      "title": "Check Midjourney",
+      "summary": "Whether this browser is signed in to Midjourney, how many of your jobs Midjourney is running or has waiting, and how many jobs Duo MCP has sent today against its daily cap. Changes nothing."
+    },
+    "mj_imagine": {
+      "title": "Imagine",
+      "summary": "Types your prompt into midjourney.com's prompt box and sends it, in a window of its own, then waits for the four pictures. Which job it made is read from Midjourney's own answer to that click, never guessed. Midjourney flags such as --ar go in the prompt."
+    },
+    "mj_edit": {
+      "title": "Edit a picture",
+      "summary": "Opens Midjourney's Editor with a picture from a public link, describes the changes and sends it. HD stays off unless asked, to spend less time."
+    },
+    "mj_upscale": {
+      "title": "Upscale",
+      "summary": "Presses \"Upscale (4K)\" under one of a job's four pictures and waits for the big version."
+    },
+    "mj_vary": {
+      "title": "Vary",
+      "summary": "Presses \"Vary subtle\" or \"Vary strong\" under one of a job's pictures: four new versions close to it."
+    },
+    "mj_job": {
+      "title": "Look at one job",
+      "summary": "Whether a job's pictures are ready, where it is in Midjourney's queue, its prompt and the job it came from, and links to the pictures."
+    },
+    "mj_recent": {
+      "title": "Recent jobs",
+      "summary": "Your newest jobs with their prompts and times, and what is running or waiting. Your AI uses it to find a job, or to check whether a call that was cut off made one."
+    },
+    "mj_folder_add": {
+      "title": "Add to a folder",
+      "summary": "Puts a job's pictures in one of your Midjourney folders; a folder that does not exist is made, private."
+    },
+    "mj_save_images": {
+      "title": "Hand over the full-size pictures",
+      "summary": "Midjourney's picture server refuses other servers, so your browser fetches the full-size PNGs and uploads them to a link your app gives (for example your own picture library)."
+    }
+  }
+}

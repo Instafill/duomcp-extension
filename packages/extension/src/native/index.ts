@@ -3,6 +3,7 @@ import type { PackManifest } from "@duomcp/recipe";
 import * as etsy from "./etsy/editor";
 import * as etsyReviews from "./etsy/reviews";
 import * as etsyMessages from "./etsy/messages";
+import * as mj from "./midjourney/index";
 
 export interface NativeCall { pack: PackManifest; tabId: number; args: Record<string, unknown>; progress: (t: string) => void }
 export type NativeFn = (c: NativeCall) => Promise<{ text: string; data?: unknown }>;
@@ -15,4 +16,13 @@ export const NATIVE: Record<string, NativeFn> = {
   "etsy.messages.list": etsyMessages.list,
   "etsy.messages.read": etsyMessages.read,
   "etsy.messages.send": etsyMessages.send,
+  "midjourney.status": mj.status,
+  "midjourney.imagine": mj.imagine,
+  "midjourney.edit": mj.edit,
+  "midjourney.upscale": mj.upscale,
+  "midjourney.vary": mj.vary,
+  "midjourney.job": mj.job,
+  "midjourney.recent": mj.recent,
+  "midjourney.folder": mj.folder,
+  "midjourney.save": mj.save,
 };

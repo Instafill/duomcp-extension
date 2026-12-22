@@ -1,0 +1,394 @@
+{
+  "id": "midjourney",
+  "name": "Midjourney",
+  "optIn": true,
+  "version": "1.1.0",
+  "minInterpreter": "1",
+  "domains": [
+    "www.midjourney.com"
+  ],
+  "pacing": {
+    "minGapMs": 5000,
+    "jitterMs": 2000,
+    "dailyCaps": {
+      "pageLoads": 300,
+      "runs": 800
+    }
+  },
+  "restricted": {
+    "textIncludes": "verify you are human|your account has been|suspended|banned"
+  },
+  "tools": [
+    {
+      "id": "mj_status",
+      "kind": "read",
+      "description": "Is the browser signed in to Midjourney, how many jobs Midjourney is running and has waiting, and how many jobs Duo MCP sent today against its daily cap.",
+      "input": {
+        "type": "object",
+        "properties": {}
+      },
+      "steps": [
+        {
+          "id": "run",
+          "op": "native",
+          "fn": "midjourney.status",
+          "args": {
+            "input": "{{input}}"
+          }
+        }
+      ]
+    },
+    {
+      "id": "mj_imagine",
+      "kind": "write",
+      "description": "Make four pictures from a text prompt on midjourney.com (Midjourney's own flags such as --ar 3:2 or --v 7 go in the prompt). Spends the account's GPU time. One call is one job: --repeat and {a, b} permutations are refused. Answers with the job id as soon as Midjourney has it; then call mj_job until the pictures are ready.",
+      "input": {
+        "type": "object",
+        "properties": {
+          "prompt": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000
+          },
+          "folder": {
+            "type": "string",
+            "maxLength": 120,
+            "description": "A Midjourney folder (name or id) to add the pictures to; a name that does not exist is made, private."
+          },
+          "wait": {
+            "type": "boolean",
+            "description": "Default false: answer as soon as Midjourney has the job (about 20 s), with its id; then call mj_job until it is ready. true: wait here for the pictures (up to wait_minutes), which keeps this browser busy meanwhile."
+          },
+          "wait_minutes": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 20,
+            "description": "How long to wait for the pictures (default 15)."
+          }
+        },
+        "required": [
+          "prompt"
+        ]
+      },
+      "steps": [
+        {
+          "id": "run",
+          "op": "native",
+          "fn": "midjourney.imagine",
+          "args": {
+            "input": "{{input}}"
+          }
+        }
+      ]
+    },
+    {
+      "id": "mj_edit",
+      "kind": "write",
+      "description": "Midjourney's Editor: start from a picture at a public https link and describe the changes. HD is off unless hd is true. Answers with the job id as soon as Midjourney has it; then call mj_job until the pictures are ready.",
+      "input": {
+        "type": "object",
+        "properties": {
+          "image_url": {
+            "type": "string",
+            "format": "uri",
+            "description": "A public https link to the starting picture."
+          },
+          "prompt": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000,
+            "description": "What to change, and Midjourney flags."
+          },
+          "hd": {
+            "type": "boolean",
+            "description": "Keep the Editor's HD on (bigger, more GPU time). Default false."
+          },
+          "folder": {
+            "type": "string",
+            "maxLength": 120,
+            "description": "A Midjourney folder (name or id) to add the pictures to; a name that does not exist is made, private."
+          },
+          "wait": {
+            "type": "boolean",
+            "description": "Default false: answer as soon as Midjourney has the job (about 20 s), with its id; then call mj_job until it is ready. true: wait here for the pictures (up to wait_minutes), which keeps this browser busy meanwhile."
+          },
+          "wait_minutes": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 20,
+            "description": "How long to wait for the pictures (default 15)."
+          }
+        },
+        "required": [
+          "image_url",
+          "prompt"
+        ]
+      },
+      "steps": [
+        {
+          "id": "run",
+          "op": "native",
+          "fn": "midjourney.edit",
+          "args": {
+            "input": "{{input}}"
+          }
+        }
+      ]
+    },
+    {
+      "id": "mj_upscale",
+      "kind": "write",
+      "description": "Upscale one of a job's four pictures (Midjourney's \"Upscale (4K)\" button). Answers with the new job id; then call mj_job until the picture is ready.",
+      "input": {
+        "type": "object",
+        "properties": {
+          "job": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "description": "A Midjourney job id (36 characters), from an earlier result or mj_recent."
+          },
+          "index": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 3,
+            "description": "Which picture of the job, 0-3 (left to right, top to bottom)."
+          },
+          "folder": {
+            "type": "string",
+            "maxLength": 120,
+            "description": "A Midjourney folder (name or id) to add the pictures to; a name that does not exist is made, private."
+          },
+          "wait": {
+            "type": "boolean",
+            "description": "Default false: answer as soon as Midjourney has the job (about 20 s), with its id; then call mj_job until it is ready. true: wait here for the pictures (up to wait_minutes), which keeps this browser busy meanwhile."
+          },
+          "wait_minutes": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 20,
+            "description": "How long to wait for the pictures (default 15)."
+          }
+        },
+        "required": [
+          "job",
+          "index"
+        ]
+      },
+      "steps": [
+        {
+          "id": "run",
+          "op": "native",
+          "fn": "midjourney.upscale",
+          "args": {
+            "input": "{{input}}"
+          }
+        }
+      ]
+    },
+    {
+      "id": "mj_vary",
+      "kind": "write",
+      "description": "Four new versions of one of a job's pictures (Midjourney's \"Vary subtle\" or \"Vary strong\"). Answers with the job id as soon as Midjourney has it; then call mj_job until the pictures are ready.",
+      "input": {
+        "type": "object",
+        "properties": {
+          "job": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "description": "A Midjourney job id (36 characters), from an earlier result or mj_recent."
+          },
+          "index": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 3
+          },
+          "strength": {
+            "type": "string",
+            "enum": [
+              "subtle",
+              "strong"
+            ],
+            "description": "Default subtle."
+          },
+          "folder": {
+            "type": "string",
+            "maxLength": 120,
+            "description": "A Midjourney folder (name or id) to add the pictures to; a name that does not exist is made, private."
+          },
+          "wait": {
+            "type": "boolean",
+            "description": "Default false: answer as soon as Midjourney has the job (about 20 s), with its id; then call mj_job until it is ready. true: wait here for the pictures (up to wait_minutes), which keeps this browser busy meanwhile."
+          },
+          "wait_minutes": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 20,
+            "description": "How long to wait for the pictures (default 15)."
+          }
+        },
+        "required": [
+          "job",
+          "index"
+        ]
+      },
+      "steps": [
+        {
+          "id": "run",
+          "op": "native",
+          "fn": "midjourney.vary",
+          "args": {
+            "input": "{{input}}"
+          }
+        }
+      ]
+    },
+    {
+      "id": "mj_job",
+      "kind": "read",
+      "description": "One job: waits up to wait_seconds for its pictures, then says whether they are ready, Midjourney's queue state (waiting or running), its prompt and parent job, and the picture links. This is the poll for a job sent with mj_imagine, mj_edit, mj_upscale or mj_vary.",
+      "input": {
+        "type": "object",
+        "properties": {
+          "job": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "description": "A Midjourney job id (36 characters), from an earlier result or mj_recent."
+          },
+          "wait_seconds": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 45,
+            "description": "Wait up to this long for the pictures before answering (default 40). Call again while it is not ready."
+          }
+        },
+        "required": [
+          "job"
+        ]
+      },
+      "steps": [
+        {
+          "id": "run",
+          "op": "native",
+          "fn": "midjourney.job",
+          "args": {
+            "input": "{{input}}"
+          }
+        }
+      ]
+    },
+    {
+      "id": "mj_recent",
+      "kind": "read",
+      "description": "The account's newest jobs (id, type, prompt, parent, time) plus what Midjourney is running or has waiting. Use it to find a job, or to check whether a call that ended \"unknown-id\" made one.",
+      "input": {
+        "type": "object",
+        "properties": {
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 200,
+            "description": "How many (default 20)."
+          }
+        }
+      },
+      "steps": [
+        {
+          "id": "run",
+          "op": "native",
+          "fn": "midjourney.recent",
+          "args": {
+            "input": "{{input}}"
+          }
+        }
+      ]
+    },
+    {
+      "id": "mj_folder_add",
+      "kind": "write",
+      "description": "Add a job's pictures to a Midjourney folder (name or id); a name that does not exist is made, private.",
+      "input": {
+        "type": "object",
+        "properties": {
+          "job": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "description": "A Midjourney job id (36 characters), from an earlier result or mj_recent."
+          },
+          "folder": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "indexes": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 3
+            },
+            "maxItems": 4,
+            "description": "Which pictures (default all)."
+          }
+        },
+        "required": [
+          "job",
+          "folder"
+        ]
+      },
+      "steps": [
+        {
+          "id": "run",
+          "op": "native",
+          "fn": "midjourney.folder",
+          "args": {
+            "input": "{{input}}"
+          }
+        }
+      ]
+    },
+    {
+      "id": "mj_save_images",
+      "kind": "write",
+      "description": "Upload a job's full-size pictures (PNG) to a link you give: the browser fetches them from Midjourney (which refuses servers) and POSTs each one. upload_url must contain {n} (the picture's version, 0-3) and accept a cross-origin POST.",
+      "input": {
+        "type": "object",
+        "properties": {
+          "job": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "description": "A Midjourney job id (36 characters), from an earlier result or mj_recent."
+          },
+          "upload_url": {
+            "type": "string",
+            "maxLength": 2000,
+            "description": "https link with {n}, e.g. https://example.com/upload/abc/{n}?key=..."
+          },
+          "indexes": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 3
+            },
+            "maxItems": 4,
+            "description": "Which pictures (default all four; an upscale has only 0)."
+          }
+        },
+        "required": [
+          "job",
+          "upload_url"
+        ]
+      },
+      "steps": [
+        {
+          "id": "run",
+          "op": "native",
+          "fn": "midjourney.save",
+          "args": {
+            "input": "{{input}}"
+          }
+        }
+      ]
+    }
+  ]
+}

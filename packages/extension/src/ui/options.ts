@@ -8,6 +8,22 @@ async function show() {
   if (!sel.options.length) for (const b of BASES) sel.add(new Option(b === BASES[0] ? b : b + " (development)", b));
   if (document.activeElement !== sel) sel.value = r.base;
   $("acct").textContent = r.paired ? "Linked to " + (r.email || "your account") + " (" + r.conn.state + ")" : "Not linked: open the popup and click Connect";
+  const sv = $("serves");
+  if (!sv.childElementCount || sv.dataset.v !== JSON.stringify(r.serves)) {
+    sv.innerHTML = ""; sv.dataset.v = JSON.stringify(r.serves);
+    const all = !r.serves.length;
+    for (const p of r.packs) {
+      const l = document.createElement("label"); l.className = "row";
+      const c = document.createElement("input"); c.type = "checkbox"; c.value = p.id; c.checked = all || r.serves.includes(p.id);
+      c.onchange = async () => {
+        const on = [...sv.querySelectorAll("input")].filter((x) => (x as HTMLInputElement).checked).map((x) => (x as HTMLInputElement).value);
+        await chrome.runtime.sendMessage({ op: "setServes", serves: on.length === r.packs.length ? null : on });
+        show();
+      };
+      const t = document.createElement("span"); t.textContent = p.name;
+      l.append(t, c); sv.append(l);
+    }
+  }
   const box = $("sites"); box.innerHTML = "";
   for (const p of r.packs) {
     const d = document.createElement("div"); d.className = "row";
