@@ -22,6 +22,19 @@ export async function awake(tabId: number): Promise<boolean> {
   } catch { return false; }
 }
 
+/** A tab for this run that answers. Edge puts an idle background tab to sleep after about ten minutes, and a sleeping
+ * tab stays deaf even after it is loaded again (2026-12-22: Search Console reads and a Midjourney delivery stood still on
+ * one). So a Duo MCP tab that is on a site and does not answer at once is closed and a new one opened: a new tab always
+ * answered. (Holding a Web Lock in the page to keep it awake was tried the same day: Search Console's own requests then
+ * never came back.) A tab not on a site yet (about:blank, an error page) is kept: it is about to be loaded. */
+export async function ensureAwakeTab(): Promise<number> {
+  const id = await ensureTab();
+  if (!/^https?:/.test(await currentUrl(id)) || (await awake(id))) return id;
+  await chrome.storage.session.remove("duoTab");
+  await chrome.tabs.remove(id).catch(() => undefined);
+  return ensureTab();
+}
+
 /** The Duo MCP tab's id, or null when there is none (yet). */
 export async function duoTabId(): Promise<number | null> {
   const { duoTab } = await chrome.storage.session.get("duoTab");

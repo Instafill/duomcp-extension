@@ -1,0 +1,242 @@
+{
+  "id": "gsc",
+  "name": "Google Search Console",
+  "optIn": true,
+  "version": "1.0.1",
+  "minInterpreter": "1",
+  "domains": [
+    "search.google.com"
+  ],
+  "pacing": {
+    "minGapMs": 5000,
+    "jitterMs": 2000,
+    "dailyCaps": {
+      "pageLoads": 200,
+      "runs": 2000
+    }
+  },
+  "tools": [
+    {
+      "id": "gsc_sites",
+      "kind": "read",
+      "description": "The Search Console properties of the Google account signed in in this browser, with its access to each (owner, full or restricted). Use it to get a property's exact name for the other tools.",
+      "input": {
+        "type": "object",
+        "properties": {}
+      },
+      "steps": [
+        {
+          "id": "run",
+          "op": "native",
+          "fn": "gsc.sites",
+          "args": {
+            "input": "{{input}}"
+          }
+        }
+      ]
+    },
+    {
+      "id": "gsc_links",
+      "kind": "read",
+      "description": "Search Console's Links report for one property: total external and internal links, and the whole of its four tables (top linked pages, top linking sites, top linking text, top internally linked pages), not only the top 5 the page shows. Google's public API has no links at all. About 5 seconds.",
+      "input": {
+        "type": "object",
+        "properties": {
+          "property": {
+            "type": "string",
+            "maxLength": 2000,
+            "description": "A Search Console property, exactly as gsc_sites lists it: \"sc-domain:example.com\" (a domain property) or \"https://example.com/\" (a URL-prefix property)."
+          }
+        },
+        "required": [
+          "property"
+        ]
+      },
+      "steps": [
+        {
+          "id": "run",
+          "op": "native",
+          "fn": "gsc.links",
+          "args": {
+            "input": "{{input}}"
+          }
+        }
+      ]
+    },
+    {
+      "id": "gsc_link_details",
+      "kind": "read",
+      "description": "Drilldowns of the Links report, up to 30 tables a call: which sites link to a page (external.target_linking_sites, needs page), which of your pages a site links to (external.site_target_pages, needs site), the linking pages of one site to one page (external.linking_pages, needs page and site; Search Console shows 200 at most), and which of your own pages link to a page (internal.linking_pages, needs page). About one second a table.",
+      "input": {
+        "type": "object",
+        "properties": {
+          "property": {
+            "type": "string",
+            "maxLength": 2000,
+            "description": "A Search Console property, exactly as gsc_sites lists it: \"sc-domain:example.com\" (a domain property) or \"https://example.com/\" (a URL-prefix property)."
+          },
+          "items": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 30,
+            "items": {
+              "type": "object",
+              "properties": {
+                "report": {
+                  "type": "string",
+                  "enum": [
+                    "external.target_linking_sites",
+                    "external.site_target_pages",
+                    "external.linking_pages",
+                    "internal.linking_pages"
+                  ]
+                },
+                "page": {
+                  "type": "string",
+                  "maxLength": 2000,
+                  "description": "A page of the property, as gsc_links lists it (a full URL)."
+                },
+                "site": {
+                  "type": "string",
+                  "maxLength": 253,
+                  "description": "A linking site, as gsc_links lists it (e.g. example.org)."
+                }
+              },
+              "required": [
+                "report"
+              ]
+            }
+          }
+        },
+        "required": [
+          "property",
+          "items"
+        ]
+      },
+      "steps": [
+        {
+          "id": "run",
+          "op": "native",
+          "fn": "gsc.linkDetails",
+          "args": {
+            "input": "{{input}}"
+          }
+        }
+      ]
+    },
+    {
+      "id": "gsc_indexing",
+      "kind": "read",
+      "description": "Search Console's Page indexing report for one property: pages indexed and not indexed, the date of Google's last update (the report is often days old), the 90-day chart, and every reason pages are not indexed (\"Crawled - currently not indexed\", \"Not found (404)\", ...) with its page count, source and validation state. Also the property's sitemaps. About 6 seconds.",
+      "input": {
+        "type": "object",
+        "properties": {
+          "property": {
+            "type": "string",
+            "maxLength": 2000,
+            "description": "A Search Console property, exactly as gsc_sites lists it: \"sc-domain:example.com\" (a domain property) or \"https://example.com/\" (a URL-prefix property)."
+          },
+          "page_set": {
+            "type": "string",
+            "maxLength": 2100,
+            "description": "Which pages, as the report's own dropdown: \"all_known\" (default), \"all_submitted\", \"unsubmitted\", or \"sitemap:<a sitemap URL from gsc_indexing>\"."
+          }
+        },
+        "required": [
+          "property"
+        ]
+      },
+      "steps": [
+        {
+          "id": "run",
+          "op": "native",
+          "fn": "gsc.indexing",
+          "args": {
+            "input": "{{input}}"
+          }
+        }
+      ]
+    },
+    {
+      "id": "gsc_indexing_pages",
+      "kind": "read",
+      "description": "The pages behind Page indexing reasons, up to 10 reasons a call: every URL (Search Console lists 1,000 at most) with its last crawl, the reason's daily chart and, for a reason under validation, which pages are pending, failed or passed. Name a reason by its code or words from gsc_indexing (\"CRAWLED\", \"Not found (404)\"), or \"indexed\" for the indexed pages. About 3 seconds a reason.",
+      "input": {
+        "type": "object",
+        "properties": {
+          "property": {
+            "type": "string",
+            "maxLength": 2000,
+            "description": "A Search Console property, exactly as gsc_sites lists it: \"sc-domain:example.com\" (a domain property) or \"https://example.com/\" (a URL-prefix property)."
+          },
+          "page_set": {
+            "type": "string",
+            "maxLength": 2100,
+            "description": "Which pages, as the report's own dropdown: \"all_known\" (default), \"all_submitted\", \"unsubmitted\", or \"sitemap:<a sitemap URL from gsc_indexing>\"."
+          },
+          "reasons": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 10,
+            "items": {
+              "type": "string",
+              "maxLength": 200
+            }
+          }
+        },
+        "required": [
+          "property",
+          "reasons"
+        ]
+      },
+      "steps": [
+        {
+          "id": "run",
+          "op": "native",
+          "fn": "gsc.indexingPages",
+          "args": {
+            "input": "{{input}}"
+          }
+        }
+      ]
+    },
+    {
+      "id": "gsc_validate_fix",
+      "kind": "write",
+      "description": "Search Console's \"Validate fix\" for one Page indexing reason: asks Google to check again the pages it listed under that reason, after you fixed them. Without start: true it only reads where the validation stands and presses nothing. It refuses when a validation of that reason is already running. Needs Owner or Full access to the property.",
+      "input": {
+        "type": "object",
+        "properties": {
+          "property": {
+            "type": "string",
+            "maxLength": 2000,
+            "description": "A Search Console property, exactly as gsc_sites lists it: \"sc-domain:example.com\" (a domain property) or \"https://example.com/\" (a URL-prefix property)."
+          },
+          "issue": {
+            "type": "string",
+            "maxLength": 200,
+            "description": "Which Page indexing reason to validate: its code or words from gsc_indexing, e.g. \"CRAWLED\" or \"Not found (404)\"."
+          },
+          "start": {
+            "type": "boolean",
+            "description": "true: press \"Validate fix\" (or \"Start new validation\"). Default false: check only."
+          }
+        },
+        "required": [
+          "property",
+          "issue"
+        ]
+      },
+      "steps": [
+        {
+          "id": "run",
+          "op": "native",
+          "fn": "gsc.validate",
+          "args": {
+            "input": "{{input}}"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,71 @@
+{
+  "tagline": "Read the Search Console reports Google's API leaves out: links, page indexing with every page, and Validate fix.",
+  "title": "Google Search Console MCP: links, page indexing and Validate fix for Claude and ChatGPT | Duo MCP",
+  "description": "Google Search Console MCP server for Claude, ChatGPT and other AI apps: the Links report, the Page indexing report with every affected page, and Validate fix, read in your own signed-in browser. Every tool explained.",
+  "intro": "These are the tools your AI gets when you turn Google Search Console on and paste your Search Console link into Claude, ChatGPT or another AI app. Google's own Search Console API has search performance, URL Inspection and sitemaps, but no Links report, no Page indexing report and no Validate fix. These tools read those from Search Console itself, in your browser, signed in as you, for the properties your Google account can open.",
+  "warning": "These tools work inside your Google account. They make the same data requests Search Console's own pages make, one at a time and about a second apart, and they stop at the first error. Google's terms do not allow automated access in general, so the risk to your account, however small, is yours. Google Search Console is off until you turn it on in your account.",
+  "writeLabel": "Starts a validation when asked",
+  "jobExample": "a long list of link tables",
+  "shotsNote": "Screenshots: Search Console's own pages for one of our sites, with the parts each tool reads marked in red. The account picture is blurred.",
+  "tools": {
+    "gsc_sites": {
+      "title": "List your properties",
+      "summary": "The Search Console properties your Google account can open, and your access to each: owner, full or restricted. It also gives each property's exact name, which the other tools need. Changes nothing.",
+      "marks": [
+        "The property selector: the tool reads the whole list behind it, and your access to each property",
+        "The Google account this browser is signed in to"
+      ],
+      "alt": "Search Console's Overview page. Red boxes mark 1 the property selector at the top left and 2 the account picture at the top right, which is blurred."
+    },
+    "gsc_links": {
+      "title": "Links report",
+      "summary": "Who links to your site: the total of external and internal links, and the whole of the four tables (top linked pages, top linking sites, top linking text, top internally linked pages). The page shows five rows of each; the tool reads every row. Changes nothing.",
+      "marks": [
+        "The total of external links (and, beside it, internal links)",
+        "Top linked pages: which of your pages get the links",
+        "Top linking sites: who links to you",
+        "MORE: the page hides the rest of each table behind it; the tool reads all of it in one go"
+      ],
+      "alt": "Search Console's Links page for buildershq.net. Red boxes mark 1 the external links total, 2 the Top linked pages table, 3 the Top linking sites table and 4 its MORE link."
+    },
+    "gsc_link_details": {
+      "title": "Link details",
+      "summary": "The next level down in the Links report, up to 30 tables a call: which sites link to one page, which of your pages one site links to, the exact linking pages of one site to one page (Search Console shows 200 at most), and which of your own pages link to a page. Changes nothing.",
+      "marks": [
+        "A table one level down: here every linked page with its incoming links and linking sites",
+        "Each row leads to the next table (the sites linking to that page, then their linking pages), which the tool reads directly"
+      ],
+      "alt": "Search Console's \"Top linked pages - externally\" page for buildershq.net. Red boxes mark 1 the table of target pages and 2 one row of it."
+    },
+    "gsc_indexing": {
+      "title": "Page indexing report",
+      "summary": "How many pages Google has indexed and how many it has not, the date of Google's last update (the report is often days old, and the tool says so), the 90-day chart, and every reason pages are not indexed with its page count, its source and where its validation stands. Works for all pages, submitted or unsubmitted pages, or one sitemap. Changes nothing.",
+      "marks": [
+        "The page set: all known pages, submitted, unsubmitted, or one sitemap",
+        "Pages not indexed and indexed",
+        "The 90-day chart of both",
+        "Last update: how old Google's data is. Below the chart is the table of reasons, which the tool reads whole"
+      ],
+      "alt": "Search Console's Page indexing page for buildershq.net. Red boxes mark 1 the page set selector, 2 the not indexed and indexed totals, 3 the chart and 4 the last update date."
+    },
+    "gsc_indexing_pages": {
+      "title": "Pages of a reason",
+      "summary": "The pages behind a Page indexing reason such as \"Crawled - currently not indexed\" or \"Not found (404)\": every URL Search Console lists (1,000 at most) with the day Google last crawled it, the reason's daily chart and, when a validation is running or has ended, which pages are pending, failed or passed. Up to 10 reasons a call, or the indexed pages. Changes nothing.",
+      "marks": [
+        "The reason",
+        "Where its validation stands; the tool also reads the per-page results",
+        "Affected pages and their chart; the list of pages is below it, and the tool reads every one"
+      ],
+      "alt": "Search Console's page for the reason \"Crawled - currently not indexed\" on buildershq.net. Red boxes mark 1 the reason, 2 the validation banner and 3 the affected pages count and chart."
+    },
+    "gsc_validate_fix": {
+      "title": "Validate fix",
+      "summary": "Presses Search Console's \"Validate fix\" (or \"Start new validation\") for one reason, after you fixed the pages: Google then checks them again over the next days. Asked without start, it only reports where the validation stands and presses nothing. It refuses while a validation of that reason is already running, because pressing again would restart it. Needs owner or full access.",
+      "marks": [
+        "The reason to validate",
+        "Validate fix: pressed only when the call says start"
+      ],
+      "alt": "Search Console's page for the reason \"Not found (404)\" on buildershq.net. Red boxes mark 1 the reason and 2 the Validate fix button."
+    }
+  }
+}

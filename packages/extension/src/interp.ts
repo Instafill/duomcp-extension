@@ -42,7 +42,7 @@ export async function run(pack: PackManifest, tool: Recipe, input: unknown, prog
   if (st && st.stopUntil) throw new ToolError("stopped for the day: " + (st.stopReason || pack.name + " showed a restricted page"));
   const g = st ? { ok: true, stopped: false, waitMs: 0, why: "" } : await Pacer.startRun(pack);
   if (!g.ok) throw new ToolError(g.stopped && g.waitMs > 60000 ? "rate limit: " + g.why + "; " + pack.name + " opens again at " + clock(Date.now() + g.waitMs) : "rate limit: " + g.why);
-  const tabId = await Tab.ensureTab();
+  const tabId = await Tab.ensureAwakeTab();
   active = { pack: pack.id, tabId };
   const ctx: Ctx = { input: input ?? {}, steps: {} };
   let last: unknown;

@@ -3,9 +3,10 @@
 import type { PackManifest, Recipe } from "@duomcp/recipe";
 import etsy from "../../../packs/etsy/pack.json";
 import midjourney from "../../../packs/midjourney/pack.json";
+import gsc from "../../../packs/gsc/pack.json";
 import { supports } from "./template";
 
-export const BUNDLED: PackManifest[] = [etsy as unknown as PackManifest, midjourney as unknown as PackManifest];
+export const BUNDLED: PackManifest[] = [etsy as unknown as PackManifest, midjourney as unknown as PackManifest, gsc as unknown as PackManifest];
 let current = new Map<string, PackManifest>(BUNDLED.map((p) => [p.id, p]));
 let enabled = new Set<string>(BUNDLED.map((p) => p.id));
 

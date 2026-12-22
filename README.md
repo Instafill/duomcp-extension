@@ -6,7 +6,7 @@ No headless browser, no CDP, no cookies leaving your machine.
 
 **Paper:** [HTML](https://duomcp.com/paper) · [PDF](https://duomcp.com/paper.pdf) &nbsp;|&nbsp;
 [How it works](https://duomcp.com/how-it-works) &nbsp;|&nbsp;
-Tools: [Etsy](https://duomcp.com/etsy-mcp), [Midjourney](https://duomcp.com/midjourney-mcp) &nbsp;|&nbsp;
+Tools: [Etsy](https://duomcp.com/etsy-mcp), [Midjourney](https://duomcp.com/midjourney-mcp), [Google Search Console](https://duomcp.com/gsc-mcp) &nbsp;|&nbsp;
 [Latest release](https://github.com/Instafill/duomcp-extension/releases/latest)
 
 ## Architecture

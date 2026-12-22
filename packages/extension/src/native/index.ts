@@ -4,6 +4,7 @@ import * as etsy from "./etsy/editor";
 import * as etsyReviews from "./etsy/reviews";
 import * as etsyMessages from "./etsy/messages";
 import * as mj from "./midjourney/index";
+import * as gsc from "./gsc/index";
 
 export interface NativeCall { pack: PackManifest; tabId: number; args: Record<string, unknown>; progress: (t: string) => void }
 export type NativeFn = (c: NativeCall) => Promise<{ text: string; data?: unknown }>;
@@ -25,4 +26,10 @@ export const NATIVE: Record<string, NativeFn> = {
   "midjourney.recent": mj.recent,
   "midjourney.folder": mj.folder,
   "midjourney.save": mj.save,
+  "gsc.sites": gsc.sites,
+  "gsc.links": gsc.links,
+  "gsc.linkDetails": gsc.linkDetails,
+  "gsc.indexing": gsc.indexing,
+  "gsc.indexingPages": gsc.indexingPages,
+  "gsc.validate": gsc.validate,
 };
