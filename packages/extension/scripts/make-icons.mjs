@@ -1,4 +1,4 @@
-// Draws the Duo MCP mark (two linked rings on a blue rounded square) as PNGs: icons/icon16/48/128.png.
+// Draws the Duo MCP mark (docs/brand) on a dark rounded square as PNGs: icons/icon16/48/128.png.
 // No image library: a tiny PNG writer over node:zlib, 4x supersampling for smooth edges.   node scripts/make-icons.mjs
 import fs from 'node:fs';
 import path from 'node:path';
@@ -16,14 +16,18 @@ function png(size, px) {
   const ihdr = Buffer.alloc(13); ihdr.writeUInt32BE(size, 0); ihdr.writeUInt32BE(size, 4); ihdr[8] = 8; ihdr[9] = 6;
   return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ihdr), chunk('IDAT', zlib.deflateSync(raw)), chunk('IEND', Buffer.alloc(0))]);
 }
-// shape in unit coordinates (0..1): returns [r,g,b,a] or null
+// shape in unit coordinates (0..1): returns [r,g,b,a] or null. The Duo MCP mark (docs/brand/duo-mark.svg: two r=40
+// circles 40 apart, the overlap cut out above a chevron) in off-white on a dark rounded square, as favicon.svg.
 function shade(x, y) {
   const r = 0.22; // corner radius of the square
   const cx = Math.min(Math.max(x, r), 1 - r), cy = Math.min(Math.max(y, r), 1 - r);
   if ((x - cx) ** 2 + (y - cy) ** 2 > r * r) return null;
-  const ring = (ox, oy) => { const d = Math.hypot(x - ox, y - oy); return d > 0.155 && d < 0.235; };
-  if (ring(0.39, 0.5) || ring(0.61, 0.5)) return [255, 255, 255, 255];
-  return [59, 91, 219, 255];
+  const bg = [26, 31, 43, 255], fg = [243, 239, 230, 255];
+  const k = 128 / 0.83; // mark units per tile
+  const ux = (x - 0.5) * k, uy = (y - 0.5) * k;
+  const c1 = (ux + 20) ** 2 + uy ** 2 < 1600, c2 = (ux - 20) ** 2 + uy ** 2 < 1600;
+  const hole = c1 && c2 && uy < 0.853 * Math.abs(ux);
+  return (c1 || c2) && !hole ? fg : bg;
 }
 for (const size of [16, 48, 128]) {
   const S = 4, px = Buffer.alloc(size * size * 4);
