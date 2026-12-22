@@ -69,7 +69,9 @@ test('poll loop: hello, calls answered, packsRev change says hello again, 401 fo
   assert.deepEqual(paths.slice(0, 2), ['/ext/hello', '/ext/poll']);
   assert.equal(paths.filter((p) => p === '/ext/hello').length, 2, 'hello again after packsRev changed');
   assert.ok(sent.every((s) => s.auth === 'Bearer tok123'), 'every request carries the device token');
-  assert.deepEqual(sent[0].body, { version: '0.2.0', interpreter: '1', packs: ['etsy', 'midjourney'], serves: [] }, 'no serves setting: every site');
+  const { boot, ...hello } = sent[0].body;
+  assert.deepEqual(hello, { version: '0.2.0', interpreter: '1', packs: ['etsy', 'midjourney'], serves: [] }, 'no serves setting: every site');
+  assert.match(boot, /^[a-z0-9]{8,}$/, 'a start id per worker');
   const res = sent.find((s) => s.path === '/ext/result');
   assert.equal(res.body.id, 'c1'); assert.equal(res.body.ok, false); assert.match(res.body.error, /no tool etsy_nope/);
   assert.equal(store.token, undefined, '401 forgets the token');

@@ -24,6 +24,8 @@ let helloDone = false;
 let pushOn = false; // a push subscription is registered with the server
 let nextPollAt = 0; // with push: when the backup poll is due
 let lastResub = 0;
+/** New each time this worker starts: the server closes the calls an earlier worker took and never answered. */
+const BOOT = Math.random().toString(36).slice(2, 12) + Date.now().toString(36);
 let queue: Promise<unknown> = Promise.resolve(); // one call at a time: there is one Duo MCP tab
 
 const POLL_TIMEOUT_MS = 15000; // the server answers a poll at once
@@ -126,7 +128,7 @@ export async function resubscribe(): Promise<void> {
 
 // ---- one round: hello when needed, then one poll ----
 async function hello(acct: Cfg.Account): Promise<void> {
-  const r = await call(acct, "/ext/hello", { version: Cfg.version(), interpreter: String(INTERPRETER), packs: Packs.bundledIds(), serves: await Cfg.getServes() });
+  const r = await call(acct, "/ext/hello", { version: Cfg.version(), interpreter: String(INTERPRETER), packs: Packs.bundledIds(), serves: await Cfg.getServes(), boot: BOOT });
   if (r.email) await chrome.storage.local.set({ email: String(r.email) });
   Packs.apply(Array.isArray(r.packs) ? (r.packs as PackManifest[]) : []);
   packsRev = String(r.packsRev ?? "");
