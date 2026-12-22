@@ -27,7 +27,7 @@ let lastResub = 0;
 let queue: Promise<unknown> = Promise.resolve(); // one call at a time: there is one Duo MCP tab
 
 const POLL_TIMEOUT_MS = 15000; // the server answers a poll at once
-export const timing = { doneShownMs: 5000, keepaliveMs: 20000, pushHoldMs: 60000 }; // tests shorten these
+export const timing = { doneShownMs: 5000, keepaliveMs: 20000, pushHoldMs: 60000, callCapMs: 25 * 60000 }; // tests shorten these
 /** Wait before the next poll after an empty answer: the server's retryAfterMs (default 3000), kept within 1-60 s. */
 export const pollWait = (v: unknown) => { const n = Number(v); return Number.isFinite(n) && v != null ? Math.min(60000, Math.max(1000, n)) : 3000; };
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -263,7 +263,12 @@ async function handleCall(acct: Cfg.Account, m: { id: string; pack: string; tool
   // remembered until it ends: if the worker is stopped mid-call, the next start reports it instead of losing it silently
   await chrome.storage.session?.set({ duoRunning: { id, tool: String(m.tool), started: Date.now() } }).catch(() => undefined);
   try {
-    const r = await Interp.run(found.pack, found.tool, m.args, progress);
+    // no call holds the browser for ever: the extension runs one call at a time, so a stuck one would block every later
+    // call (2026-12-22: a script sent to a sleeping tab never came back). The longest real calls (a listing with ten
+    // photos at Etsy's pace, a Midjourney job waited for) stay well under this.
+    let capTimer: ReturnType<typeof setTimeout> | undefined;
+    const cap = new Promise<never>((_, reject) => { capTimer = setTimeout(() => reject(new Error("TIMEOUT: the call did not finish in " + Math.round(timing.callCapMs / 60000) + " minutes and was given up; check the site before trying again")), timing.callCapMs); });
+    const r = await Promise.race([Interp.run(found.pack, found.tool, m.args, progress), cap]).finally(() => clearTimeout(capTimer));
     return await answer({ ok: true, text: r.text, data: r.data });
   } catch (e: any) {
     return await answer({ ok: false, error: String(e && e.message ? e.message : e).slice(0, 4000) });

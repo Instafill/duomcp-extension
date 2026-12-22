@@ -6,9 +6,20 @@ export async function ensureTab(): Promise<number> {
     try { const t = await chrome.tabs.get(duoTab); if (t && t.id != null) return t.id; } catch { /* closed */ }
   }
   const t = await chrome.tabs.create({ url: "about:blank", active: false });
+  // ask the browser not to discard it (Edge's sleeping tabs may still freeze it: Tab.awake checks before reuse)
+  await chrome.tabs.update(t.id!, { autoDiscardable: false }).catch(() => undefined);
   await chrome.storage.session.set({ duoTab: t.id });
   for (const f of tabListeners) await f(t.id!);
   return t.id!;
+}
+
+/** Does the tab's page answer at once? false = asleep, frozen, discarded or still loading. */
+export async function awake(tabId: number): Promise<boolean> {
+  try {
+    const t = await chrome.tabs.get(tabId);
+    if ((t as any).discarded || (t as any).frozen) return false;
+    return (await inPage(tabId, () => 1, [], 5000)) === 1;
+  } catch { return false; }
 }
 
 /** The Duo MCP tab's id, or null when there is none (yet). */
@@ -44,9 +55,13 @@ export async function load(tabId: number, url: string, timeoutMs = 45000): Promi
   return currentUrl(tabId);
 }
 
-/** Run `func(...args)` in the tab's page (world MAIN) and return its (awaited) result. */
-export async function inPage<A extends any[], R>(tabId: number, func: (...args: A) => R | Promise<R>, args: A): Promise<R> {
-  const [r] = await chrome.scripting.executeScript({ target: { tabId }, world: "MAIN", func: func as any, args });
+/** Run `func(...args)` in the tab's page (world MAIN) and return its (awaited) result. A page that does not answer
+ * within `timeoutMs` is an error, never a wait without end: Edge puts idle background tabs to sleep, and a script sent
+ * to a sleeping tab waited forever (2026-12-22), holding every later call (the extension runs one at a time). */
+export async function inPage<A extends any[], R>(tabId: number, func: (...args: A) => R | Promise<R>, args: A, timeoutMs = 90000): Promise<R> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error("the page did not answer in " + Math.round(timeoutMs / 1000) + " s (asleep or frozen?)")), timeoutMs); });
+  const [r] = await Promise.race([chrome.scripting.executeScript({ target: { tabId }, world: "MAIN", func: func as any, args }), late]).finally(() => clearTimeout(timer));
   if (!r) throw new Error("the page did not answer");
   if ((r as any).error) throw new Error(String((r as any).error?.message || (r as any).error));
   return r.result as R;

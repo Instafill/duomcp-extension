@@ -1,4 +1,4 @@
-// Draws the Duo MCP mark (docs/brand) on a dark rounded square as PNGs: icons/icon16/48/128.png.
+// Draws the Duo MCP cursor mark (docs/brand) on a blue rounded square as PNGs: icons/icon16/48/128.png.
 // No image library: a tiny PNG writer over node:zlib, 4x supersampling for smooth edges.   node scripts/make-icons.mjs
 import fs from 'node:fs';
 import path from 'node:path';
@@ -16,18 +16,25 @@ function png(size, px) {
   const ihdr = Buffer.alloc(13); ihdr.writeUInt32BE(size, 0); ihdr.writeUInt32BE(size, 4); ihdr[8] = 8; ihdr[9] = 6;
   return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ihdr), chunk('IDAT', zlib.deflateSync(raw)), chunk('IEND', Buffer.alloc(0))]);
 }
-// shape in unit coordinates (0..1): returns [r,g,b,a] or null. The Duo MCP mark (docs/brand/duo-mark.svg: two r=40
-// circles 40 apart, the overlap cut out above a chevron) in off-white on a dark rounded square, as favicon.svg.
+// shape in unit coordinates (0..1): returns [r,g,b,a] or null. The Duo MCP cursor (static/favicon.svg: a white cursor
+// whose tail fades out, on a blue rounded square).
+const inPoly = (px, py, pts) => { let c = false; for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) { const [xi, yi] = pts[i], [xj, yj] = pts[j]; if ((yi > py) !== (yj > py) && px < ((xj - xi) * (py - yi)) / (yj - yi) + xi) c = !c; } return c; };
+const BODY = [[29, 14], [106, 60], [80, 70], [62.5, 82.5], [45, 103]];
+const TAIL = [[80, 70], [99, 101], [81.5, 113.5], [62.5, 82.5]];
 function shade(x, y) {
   const r = 0.22; // corner radius of the square
   const cx = Math.min(Math.max(x, r), 1 - r), cy = Math.min(Math.max(y, r), 1 - r);
   if ((x - cx) ** 2 + (y - cy) ** 2 > r * r) return null;
-  const bg = [26, 31, 43, 255], fg = [243, 239, 230, 255];
-  const k = 128 / 0.83; // mark units per tile
-  const ux = (x - 0.5) * k, uy = (y - 0.5) * k;
-  const c1 = (ux + 20) ** 2 + uy ** 2 < 1600, c2 = (ux - 20) ** 2 + uy ** 2 < 1600;
-  const hole = c1 && c2 && uy < 0.853 * Math.abs(ux);
-  return (c1 || c2) && !hole ? fg : bg;
+  const bg = [31, 79, 214];
+  // tile pixel -> mark units (the SVG's translate(64 64) scale(.82) translate(-64 -60))
+  const ux = (x * 128 - 64) / 0.82 + 64, uy = (y * 128 - 64) / 0.82 + 60;
+  if (inPoly(ux, uy, BODY)) return [255, 255, 255, 255];
+  if (inPoly(ux, uy, TAIL)) {
+    const t = Math.max(0, Math.min(1, ((ux - 71) * 19 + (uy - 76) * 31) / (19 * 19 + 31 * 31))); // along the tail
+    const a = 1 - 0.85 * t;
+    return [Math.round(bg[0] + (255 - bg[0]) * a), Math.round(bg[1] + (255 - bg[1]) * a), Math.round(bg[2] + (255 - bg[2]) * a), 255];
+  }
+  return [...bg, 255];
 }
 for (const size of [16, 48, 128]) {
   const S = 4, px = Buffer.alloc(size * size * 4);

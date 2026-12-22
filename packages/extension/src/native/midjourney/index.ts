@@ -28,7 +28,8 @@ const inputOf = (c: NativeCall): Input => ((c.args && (c.args as any).input) || 
 // ---- the Duo MCP tab, on midjourney.com (loaded only when it is not there already) ----
 async function onSite(c: NativeCall): Promise<{ userId: string }> {
   const url = await Tab.currentUrl(c.tabId);
-  if (!/^https:\/\/www\.midjourney\.com\//.test(url)) {
+  // reused only when the page answers: a background tab the browser put to sleep is loaded again
+  if (!/^https:\/\/www\.midjourney\.com\//.test(url) || !(await Tab.awake(c.tabId))) {
     const { paceNav } = await import("../../interp");
     await paceNav(c.pack, c.progress);
     await Pacer.refresh(c.pack);
@@ -123,7 +124,7 @@ async function submit(c: NativeCall, kind: "imagine" | "edit" | "upscale" | "var
     c.progress("sending to Midjourney");
     let s: any;
     try {
-      s = await Tab.inPage(w.tabId, pageSubmit, [kind, prompt, i.image_url || null, mode, !!i.hd]);
+      s = await Tab.inPage(w.tabId, pageSubmit, [kind, prompt, i.image_url || null, mode, !!i.hd], 150000);
     } catch (e: any) {
       throw new ToolError("unknown-id: the page was lost after the click (" + String(e?.message || e).slice(0, 80) + "). Check mj_recent before sending it again.");
     }
