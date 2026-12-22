@@ -5,12 +5,14 @@
 //    worker, which polls at once. While idle nothing keeps the worker awake; a 1-minute chrome.alarms alarm is the
 //    backup poll (the server says retryAfterMs 60000).
 //  - Without push: poll every retryAfterMs (3 s), keeping the worker awake with a cheap extension API call every 20 s.
+//  - "Deliver when ready" (follow.ts): follow() works through the list; POST /ext/delivered writes its log line.
 // Every request carries the device token; a 401 forgets it. /ext/result and /ext/progress answer calls; downloaded
 // photos come from GET /ext/file/<id> (files.ts).
 import type { PackManifest } from "@duomcp/recipe";
 import * as Cfg from "./config";
 import * as Packs from "./packs";
 import * as Interp from "./interp";
+import * as Follow from "./follow";
 import { INTERPRETER } from "./template";
 
 export type State = "unpaired" | "connecting" | "connected" | "offline";
@@ -29,7 +31,7 @@ const BOOT = Math.random().toString(36).slice(2, 12) + Date.now().toString(36);
 let queue: Promise<unknown> = Promise.resolve(); // one call at a time: there is one Duo MCP tab
 
 const POLL_TIMEOUT_MS = 15000; // the server answers a poll at once
-export const timing = { doneShownMs: 5000, keepaliveMs: 20000, pushHoldMs: 60000, callCapMs: 25 * 60000 }; // tests shorten these
+export const timing = { doneShownMs: 5000, keepaliveMs: 20000, pushHoldMs: 60000, callCapMs: 25 * 60000, localCapMs: 5 * 60000, followMinMs: 1000 }; // tests shorten these
 /** Wait before the next poll after an empty answer: the server's retryAfterMs (default 3000), kept within 1-60 s. */
 export const pollWait = (v: unknown) => { const n = Number(v); return Number.isFinite(n) && v != null ? Math.min(60000, Math.max(1000, n)) : 3000; };
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -270,8 +272,17 @@ async function handleCall(acct: Cfg.Account, m: { id: string; pack: string; tool
     // photos at Etsy's pace, a Midjourney job waited for) stay well under this.
     let capTimer: ReturnType<typeof setTimeout> | undefined;
     const cap = new Promise<never>((_, reject) => { capTimer = setTimeout(() => reject(new Error("TIMEOUT: the call did not finish in " + Math.round(timing.callCapMs / 60000) + " minutes and was given up; check the site before trying again")), timing.callCapMs); });
+    const deliver = Follow.wanted(found.tool, m.args); // a bad link is refused before the site does any work
     const r = await Promise.race([Interp.run(found.pack, found.tool, m.args, progress), cap]).finally(() => clearTimeout(capTimer));
-    return await answer({ ok: true, text: r.text, data: r.data });
+    if (!deliver) return await answer({ ok: true, text: r.text, data: r.data });
+    const data = r.data && typeof r.data === "object" ? (r.data as Record<string, unknown>) : {};
+    try {
+      await Follow.add(Follow.plan(found.pack, found.tool, m.args, id, r.data, Date.now()));
+    } catch (e: any) {
+      return await answer({ ok: true, text: r.text + "\nNot taken on for delivery (" + String(e?.message || e).slice(0, 120) + "): poll for the result instead.", data: { ...data, delivery: "not scheduled" } });
+    }
+    setTimeout(() => { follow(); }, 0);
+    return await answer({ ok: true, text: r.text + "\nDuo MCP delivers the result to " + Follow.checkUrl((m.args as any).deliver_to).host + " when it is ready: no need to poll.", data: { ...data, delivery: "scheduled" } });
   } catch (e: any) {
     return await answer({ ok: false, error: String(e && e.message ? e.message : e).slice(0, 4000) });
   } finally {
@@ -279,6 +290,44 @@ async function handleCall(acct: Cfg.Account, m: { id: string; pack: string; tool
     await chrome.storage.session?.remove("duoRunning").catch(() => undefined);
     // a long call outlives its push event: close the "Working on" notification here too
     for (const n of await sw()?.getNotifications({ tag: "duo-job" }).catch(() => [] as Notification[]) || []) n.close();
+  }
+}
+
+// ---- "deliver when ready": the list in follow.ts, worked through here because a poll uses the one Duo MCP tab ----
+async function runLocal(packId: string, toolId: string, args: unknown): Promise<Interp.Result> {
+  const found = Packs.findTool(packId, toolId);
+  if (!found) throw new Error("this browser has no tool " + toolId);
+  if (!Packs.isEnabled(packId)) throw new Error(found.pack.name + " is turned off for this account");
+  let t: ReturnType<typeof setTimeout> | undefined;
+  const cap = new Promise<never>((_, reject) => { t = setTimeout(() => reject(new Error("TIMEOUT: no answer in 5 minutes")), timing.localCapMs); });
+  return Promise.race([Interp.run(found.pack, found.tool, args, () => undefined, { internal: true }), cap]).finally(() => clearTimeout(t));
+}
+let following = false;
+/** The 1-minute alarm, each worker start and each call that asked for delivery. While something is due within 30 s the
+ * worker stays awake and loops; later items wait for the alarm. */
+export async function follow(): Promise<void> {
+  if (following) return;
+  following = true;
+  let held = false;
+  try {
+    const acct = await Cfg.getAccount();
+    if (!acct || (await Follow.nextIn()) == null) return;
+    hold(); held = true;
+    const deps: Follow.Deps = {
+      run: (pack, tool, args) => { const p = queue.then(() => runLocal(pack, tool, args)); queue = p.catch(() => undefined); return p; },
+      report: (line) => call(acct, "/ext/delivered", line).then(() => undefined),
+    };
+    for (;;) {
+      await Follow.tick(deps);
+      const wait = await Follow.nextIn();
+      if (wait == null || wait > 30000) return;
+      await sleep(Math.max(timing.followMinMs, wait));
+    }
+  } catch {
+    // the alarm tries again
+  } finally {
+    following = false;
+    if (held) release();
   }
 }
 

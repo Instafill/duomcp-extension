@@ -6,7 +6,7 @@ import * as Pacer from "./pacer";
 import { activeRunIn } from "./interp";
 
 Pacer.install();
-const ready = Packs.loadSaved().then(() => Conn.restore()).then(() => Pacer.refreshAll()).then(() => Conn.pairFromFile()).then(() => Conn.reportInterrupted()).then(() => Conn.onAlarm());
+const ready = Packs.loadSaved().then(() => Conn.restore()).then(() => Pacer.refreshAll()).then(() => Conn.pairFromFile()).then(() => Conn.reportInterrupted()).then(() => Conn.onAlarm()).then(() => { Conn.follow(); });
 
 // Web Push (docs/push.md): the server pushes when a call is waiting; the push starts this worker, which polls at once.
 // Registered synchronously at the top level, as the service worker spec requires.
@@ -23,7 +23,7 @@ chrome.runtime.onInstalled.addListener(() => { ready.then(() => Pacer.refreshAll
 // The backup poll (with push) and the restart of the 3 s loop (without push) when the worker was stopped.
 chrome.alarms.create("duo-poll", { periodInMinutes: 1 });
 chrome.alarms.clear("duo-keepalive");
-chrome.alarms.onAlarm.addListener((a) => { if (a.name === "duo-poll") ready.then(() => Conn.pairFromFile()).then(() => Conn.onAlarm()); });
+chrome.alarms.onAlarm.addListener((a) => { if (a.name === "duo-poll") ready.then(() => Conn.pairFromFile()).then(() => Conn.onAlarm()).then(() => Conn.follow()); });
 
 const isExtensionPage = (s: chrome.runtime.MessageSender) => s.id === chrome.runtime.id && !!s.url && s.url.startsWith(chrome.runtime.getURL(""));
 const originOf = (u?: string) => { try { return new URL(u || "").origin; } catch { return ""; } };

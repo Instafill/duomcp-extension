@@ -41,8 +41,9 @@ async function onSite(c: NativeCall): Promise<{ userId: string }> {
 }
 
 async function signedIn(c: NativeCall, tabId: number): Promise<{ userId: string }> {
-  let info = await Tab.inPage(tabId, pageInfo, []);
-  for (let i = 0; i < 4 && info.state === "unknown"; i++) { await sleep(1500); info = await Tab.inPage(tabId, pageInfo, []); }
+  // one request of the page's own: 25 s is ample, and a tab that does not answer must not hold the browser for 90
+  let info = await Tab.inPage(tabId, pageInfo, [], 25000);
+  for (let i = 0; i < 4 && info.state === "unknown"; i++) { await sleep(1500); info = await Tab.inPage(tabId, pageInfo, [], 25000); }
   if (info.state === "challenge") {
     await Pacer.trip(c.pack, "Midjourney showed a human check");
     throw new ToolError("Midjourney showed a \"verify you are human\" page: Midjourney is stopped in Duo MCP until midnight. Open midjourney.com yourself to clear it.");
@@ -96,7 +97,7 @@ async function addToFolder(tabId: number, folder: string, mj: string, indexes: n
 const count = (kind: string) => (kind === "upscale" ? 1 : 4);
 const resultOf = (kind: string, mj: string, extra: Record<string, unknown>) => {
   const images = Array.from({ length: count(kind) }, (_, n) => cdn(mj, n));
-  return { job: mj, kind, url: `https://www.midjourney.com/jobs/${mj}`, images, ...extra };
+  return { job: mj, kind, url: `https://www.midjourney.com/jobs/${mj}`, images, indexes: images.map((_, n) => n), ...extra };
 };
 
 /** imagine, edit, upscale, vary: send one job, then (unless wait is false) wait for its pictures. */
@@ -177,13 +178,22 @@ export async function status(c: NativeCall): Promise<{ text: string; data: unkno
 export async function job(c: NativeCall): Promise<{ text: string; data: unknown }> {
   const id = String(inputOf(c).job || "");
   if (!UUID.test(id)) throw new ToolError("job must be a Midjourney job id (36 characters)");
+  const pics = async () => { const h = await fetch(cdn(id, 0), { method: "HEAD" }).catch(() => null); return !!h && h.ok && +(h.headers.get("content-length") || 0) > 100000; };
+  // Midjourney's picture server answers this worker itself, so "ready" never waits for the page. Edge puts the idle Duo
+  // MCP tab to sleep, and a poll that asked the page first stood still for 90 s while a finished 4K upscale waited
+  // (2026-12-22). The page is asked for the list entry (type, prompt, parent) only when it answers at once.
+  if (await pics()) {
+    const live = /^https:\/\/www\.midjourney\.com\//.test(await Tab.currentUrl(c.tabId)) && (await Tab.awake(c.tabId));
+    const info = live ? await Tab.inPage(c.tabId, pageInfo, [], 15000).catch(() => null) : null;
+    const l = info && info.state === "in" && info.userId ? await Tab.inPage(c.tabId, pageRecent, [info.userId, 100], 20000).catch(() => null) : null;
+    return jobAnswer(id, { ready: true }, l && l.jobs ? l.jobs.find((x) => x.id === id) : undefined);
+  }
   const { userId } = await onSite(c);
   // the in-progress poll: wait up to wait_seconds (default 40, under the MCP answer window) for the first picture,
   // checking Midjourney's picture server from here (no page work while waiting)
   const until = Date.now() + 1000 * Math.max(0, Math.min(45, Number(inputOf(c).wait_seconds ?? 40)));
   for (let k = 0; Date.now() < until; k++) {
-    const h = await fetch(cdn(id, 0), { method: "HEAD" }).catch(() => null);
-    if (h && h.ok && +(h.headers.get("content-length") || 0) > 100000) break;
+    if (await pics()) break;
     if (k % 3 === 0) {
       const q = await Tab.inPage(c.tabId, pageReady, [id, userId]).catch(() => null);
       if (q && (q.ready || q.error)) break;
@@ -193,7 +203,10 @@ export async function job(c: NativeCall): Promise<{ text: string; data: unknown 
   }
   const r = await Tab.inPage(c.tabId, pageReady, [id, userId]);
   const l = await Tab.inPage(c.tabId, pageRecent, [userId, 100]).catch(() => null);
-  const listed = l && l.jobs ? l.jobs.find((x) => x.id === id) : undefined;
+  return jobAnswer(id, r, l && l.jobs ? l.jobs.find((x) => x.id === id) : undefined);
+}
+
+function jobAnswer(id: string, r: { ready?: boolean; error?: string; queue?: string }, listed: { type: string; cmd: string; parent_id?: unknown; parent_grid?: unknown; t?: unknown } | undefined): { text: string; data: unknown } {
   const kind = listed && /upscal/i.test(listed.type) ? "upscale" : "grid";
   const data: Record<string, unknown> = { job: id, ready: !!r.ready, queue: r.queue || null, error: r.error || null, url: `https://www.midjourney.com/jobs/${id}` };
   if (listed) Object.assign(data, { type: listed.type, prompt: listed.cmd, parent_job: listed.parent_id, parent_index: listed.parent_grid, enqueued: listed.t });

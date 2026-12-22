@@ -35,8 +35,12 @@ let active: { pack: string; tabId: number } | null = null;
 /** The pack whose tool is running in `tabId` now (its page-side run gate is already counted). */
 export const activeRunIn = (packId: string, tabId: number | undefined) => !!active && active.pack === packId && active.tabId === tabId;
 
-export async function run(pack: PackManifest, tool: Recipe, input: unknown, progress: Progress): Promise<Result> {
-  const g = await Pacer.startRun(pack);
+/** `internal`: a run the browser starts itself (follow.ts). It is not counted against the pack's daily runs, which
+ * bound what callers ask for, but a stop (restricted page) holds for it too; page loads are paced and counted as ever. */
+export async function run(pack: PackManifest, tool: Recipe, input: unknown, progress: Progress, opts: { internal?: boolean } = {}): Promise<Result> {
+  const st = opts.internal ? await Pacer.status(pack) : null;
+  if (st && st.stopUntil) throw new ToolError("stopped for the day: " + (st.stopReason || pack.name + " showed a restricted page"));
+  const g = st ? { ok: true, stopped: false, waitMs: 0, why: "" } : await Pacer.startRun(pack);
   if (!g.ok) throw new ToolError(g.stopped && g.waitMs > 60000 ? "rate limit: " + g.why + "; " + pack.name + " opens again at " + clock(Date.now() + g.waitMs) : "rate limit: " + g.why);
   const tabId = await Tab.ensureTab();
   active = { pack: pack.id, tabId };

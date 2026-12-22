@@ -37,6 +37,17 @@ export interface Recipe {
   inputExtra?: { properties?: Record<string, JsonSchema>; required?: string[] };
   steps: Step[];
   output?: Record<string, string>; // result field -> expression over step results
+  follow?: Follow; // a slow tool that answers once the site has the job: how the browser finishes it for a caller who gave deliver_to
+}
+
+/** "Deliver when ready" (docs/protocol.md, "Delivery"). The server adds a `deliver_to` input to a tool that has this.
+ *  With it, the browser runs `poll` (another tool of the pack) about every 10 s, then once a minute, until its data has
+ *  `ready: true` or a non-empty `error`; then the `then` tools in order (they hand files over); then POSTs the outcome
+ *  as JSON to deliver_to. Args may use {{input.x}}, {{result.x}} (the data of this tool's answer), {{deliver.url}} and
+ *  {{deliver.files}} (deliver_to with /{n} added to its path, for file number n). */
+export interface Follow {
+  poll: { tool: string; args?: Record<string, unknown> };
+  then?: { tool: string; args?: Record<string, unknown> }[];
 }
 
 export type JsonSchema = Record<string, unknown>;

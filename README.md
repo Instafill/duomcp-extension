@@ -33,6 +33,9 @@ pack is **data**. The server can send a newer one, but it can't add code or wide
   ] }
 ```
 
+A slow tool can also carry `follow`: give it `deliver_to` and the browser polls and POSTs the files and the result to
+your link itself: file `n` to `<link>/<n>`, then the outcome as JSON. See [`follow.ts`](packages/extension/src/follow.ts).
+
 Steps that run today: `navigate`, `read`, `click`, `fill`, `native`. Most of the work is in `native` functions compiled
 into the extension, so a new site needs a release.
 

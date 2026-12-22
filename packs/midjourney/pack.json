@@ -2,7 +2,7 @@
   "id": "midjourney",
   "name": "Midjourney",
   "optIn": true,
-  "version": "1.1.0",
+  "version": "1.2.0",
   "minInterpreter": "1",
   "domains": [
     "www.midjourney.com"
@@ -11,7 +11,7 @@
     "minGapMs": 5000,
     "jitterMs": 2000,
     "dailyCaps": {
-      "pageLoads": 300,
+      "pageLoads": 1000000,
       "runs": 800
     }
   },
@@ -41,7 +41,7 @@
     {
       "id": "mj_imagine",
       "kind": "write",
-      "description": "Make four pictures from a text prompt on midjourney.com (Midjourney's own flags such as --ar 3:2 or --v 7 go in the prompt). Spends the account's GPU time. One call is one job: --repeat and {a, b} permutations are refused. Answers with the job id as soon as Midjourney has it; then call mj_job until the pictures are ready.",
+      "description": "Make four pictures from a text prompt on midjourney.com (Midjourney's own flags such as --ar 3:2 or --v 7 go in the prompt). Spends the account's GPU time. One call is one job: --repeat and {a, b} permutations are refused. Answers with the job id as soon as Midjourney has it; then call mj_job until the pictures are ready, or give deliver_to and the browser hands the pictures over itself.",
       "input": {
         "type": "object",
         "properties": {
@@ -79,12 +79,31 @@
             "input": "{{input}}"
           }
         }
-      ]
+      ],
+      "follow": {
+        "poll": {
+          "tool": "mj_job",
+          "args": {
+            "job": "{{result.job}}",
+            "wait_seconds": 0
+          }
+        },
+        "then": [
+          {
+            "tool": "mj_save_images",
+            "args": {
+              "job": "{{result.job}}",
+              "upload_url": "{{deliver.files}}",
+              "indexes": "{{result.indexes}}"
+            }
+          }
+        ]
+      }
     },
     {
       "id": "mj_edit",
       "kind": "write",
-      "description": "Midjourney's Editor: start from a picture at a public https link and describe the changes. HD is off unless hd is true. Answers with the job id as soon as Midjourney has it; then call mj_job until the pictures are ready.",
+      "description": "Midjourney's Editor: start from a picture at a public https link and describe the changes. HD is off unless hd is true. Answers with the job id as soon as Midjourney has it; then call mj_job until the pictures are ready, or give deliver_to and the browser hands the pictures over itself.",
       "input": {
         "type": "object",
         "properties": {
@@ -133,12 +152,31 @@
             "input": "{{input}}"
           }
         }
-      ]
+      ],
+      "follow": {
+        "poll": {
+          "tool": "mj_job",
+          "args": {
+            "job": "{{result.job}}",
+            "wait_seconds": 0
+          }
+        },
+        "then": [
+          {
+            "tool": "mj_save_images",
+            "args": {
+              "job": "{{result.job}}",
+              "upload_url": "{{deliver.files}}",
+              "indexes": "{{result.indexes}}"
+            }
+          }
+        ]
+      }
     },
     {
       "id": "mj_upscale",
       "kind": "write",
-      "description": "Upscale one of a job's four pictures (Midjourney's \"Upscale (4K)\" button). Answers with the new job id; then call mj_job until the picture is ready.",
+      "description": "Upscale one of a job's four pictures (Midjourney's \"Upscale (4K)\" button). Answers with the new job id; then call mj_job until the picture is ready, or give deliver_to and the browser hands the pictures over itself.",
       "input": {
         "type": "object",
         "properties": {
@@ -183,12 +221,31 @@
             "input": "{{input}}"
           }
         }
-      ]
+      ],
+      "follow": {
+        "poll": {
+          "tool": "mj_job",
+          "args": {
+            "job": "{{result.job}}",
+            "wait_seconds": 0
+          }
+        },
+        "then": [
+          {
+            "tool": "mj_save_images",
+            "args": {
+              "job": "{{result.job}}",
+              "upload_url": "{{deliver.files}}",
+              "indexes": "{{result.indexes}}"
+            }
+          }
+        ]
+      }
     },
     {
       "id": "mj_vary",
       "kind": "write",
-      "description": "Four new versions of one of a job's pictures (Midjourney's \"Vary subtle\" or \"Vary strong\"). Answers with the job id as soon as Midjourney has it; then call mj_job until the pictures are ready.",
+      "description": "Four new versions of one of a job's pictures (Midjourney's \"Vary subtle\" or \"Vary strong\"). Answers with the job id as soon as Midjourney has it; then call mj_job until the pictures are ready, or give deliver_to and the browser hands the pictures over itself.",
       "input": {
         "type": "object",
         "properties": {
@@ -240,7 +297,26 @@
             "input": "{{input}}"
           }
         }
-      ]
+      ],
+      "follow": {
+        "poll": {
+          "tool": "mj_job",
+          "args": {
+            "job": "{{result.job}}",
+            "wait_seconds": 0
+          }
+        },
+        "then": [
+          {
+            "tool": "mj_save_images",
+            "args": {
+              "job": "{{result.job}}",
+              "upload_url": "{{deliver.files}}",
+              "indexes": "{{result.indexes}}"
+            }
+          }
+        ]
+      }
     },
     {
       "id": "mj_job",
