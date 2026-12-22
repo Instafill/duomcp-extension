@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="330" font-family="Helvetica, Arial, sans-serif" viewBox="0 0 760 330" role="img" aria-label="System map: agent, server, job queue, push service, extension and site">
+  <rect width="760" height="330" fill="#fff"/>
+  <defs>
+    <marker id="a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#111"/></marker>
+    <marker id="a1b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#1f5fa8"/></marker>
+    <marker id="a1g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#777"/></marker>
+  </defs>
+  <!-- user's machine boundary -->
+  <rect x="478" y="14" width="270" height="302" fill="#f6f7f9" stroke="#999" stroke-dasharray="5 4"/>
+  <text x="613" y="32" font-size="11.5" text-anchor="middle" fill="#555">the user's computer</text>
+
+  <rect x="12" y="62" width="140" height="74" fill="#fff" stroke="#111" stroke-width="1.3"/>
+  <text x="82" y="88" font-size="13.5" font-weight="700" text-anchor="middle">AI agent</text>
+  <text x="82" y="106" font-size="11" text-anchor="middle" fill="#444">MCP client</text>
+  <text x="82" y="121" font-size="11" text-anchor="middle" fill="#444">holds an access token</text>
+
+  <rect x="232" y="42" width="170" height="114" fill="#fff" stroke="#111" stroke-width="1.3"/>
+  <text x="317" y="65" font-size="13.5" font-weight="700" text-anchor="middle">Duo MCP server</text>
+  <text x="317" y="83" font-size="11" text-anchor="middle" fill="#444">serverless, stateless</text>
+  <text x="317" y="102" font-size="11" text-anchor="middle" fill="#444">MCP endpoint · OAuth</text>
+  <text x="317" y="117" font-size="11" text-anchor="middle" fill="#444">extension endpoints</text>
+  <text x="317" y="132" font-size="11" text-anchor="middle" fill="#444">picture fetcher · push sender</text>
+
+  <rect x="232" y="222" width="170" height="78" fill="#fff" stroke="#111" stroke-width="1.3"/>
+  <text x="317" y="246" font-size="13.5" font-weight="700" text-anchor="middle">Job queue</text>
+  <text x="317" y="264" font-size="11" text-anchor="middle" fill="#444">database; jobs and pictures</text>
+  <text x="317" y="279" font-size="11" text-anchor="middle" fill="#444">expire after one hour</text>
+
+
+  <rect x="500" y="50" width="226" height="98" fill="#fff" stroke="#1f5fa8" stroke-width="1.8"/>
+  <text x="613" y="73" font-size="13.5" font-weight="700" text-anchor="middle" fill="#1f5fa8">Extension</text>
+  <text x="613" y="91" font-size="11" text-anchor="middle" fill="#444">service worker · device token</text>
+  <text x="613" y="106" font-size="11" text-anchor="middle" fill="#444">recipe interpreter · pacer</text>
+  <text x="613" y="121" font-size="11" text-anchor="middle" fill="#444">packs (data) · native functions</text>
+  <text x="613" y="136" font-size="11" text-anchor="middle" fill="#444">works in its own tab</text>
+
+  <rect x="500" y="222" width="226" height="78" fill="#fff" stroke="#111" stroke-width="1.3"/>
+  <text x="613" y="246" font-size="13.5" font-weight="700" text-anchor="middle">The site's pages</text>
+  <text x="613" y="264" font-size="11" text-anchor="middle" fill="#444">in the user's signed-in session</text>
+  <text x="613" y="279" font-size="11" text-anchor="middle" fill="#444">cookies never leave the browser</text>
+
+  <!-- push service -->
+
+  <!-- arrows -->
+  <line x1="152" y1="88" x2="230" y2="88" stroke="#111" stroke-width="1.3" marker-end="url(#a1)"/>
+  <text x="191" y="81" font-size="10.5" text-anchor="middle">tools/call</text>
+  <line x1="232" y1="112" x2="154" y2="112" stroke="#111" stroke-width="1.3" marker-end="url(#a1)"/>
+  <text x="191" y="127" font-size="10.5" text-anchor="middle">result or</text>
+  <text x="191" y="140" font-size="10.5" text-anchor="middle">RUNNING</text>
+
+  <line x1="317" y1="156" x2="317" y2="220" stroke="#111" stroke-width="1.3" marker-start="url(#a1)" marker-end="url(#a1)"/>
+  <text x="309" y="192" font-size="10.5" text-anchor="end">jobs,</text>
+  <text x="309" y="205" font-size="10.5" text-anchor="end">results</text>
+
+  <line x1="500" y1="76" x2="404" y2="76" stroke="#111" stroke-width="1.3" marker-end="url(#a1)"/>
+  <text x="441" y="69" font-size="10.5" text-anchor="middle">poll, result</text>
+
+  <!-- push path -->
+  <path d="M402 128 L440 128 L440 186" fill="none" stroke="#777" stroke-width="1.3" stroke-dasharray="5 3" marker-end="url(#a1g)"/>
+  <rect x="384" y="188" width="112" height="30" fill="#fff" stroke="#777" stroke-width="1.1"/>
+  <text x="440" y="207" font-size="10.5" text-anchor="middle" fill="#333">vendor push service</text>
+  <path d="M496 203 L540 203 L540 150" fill="none" stroke="#777" stroke-width="1.3" stroke-dasharray="5 3" marker-end="url(#a1g)"/>
+  <text x="446" y="146" font-size="10.5" fill="#555">push</text>
+  <text x="546" y="182" font-size="10.5" fill="#555">wake</text>
+
+  <line x1="660" y1="148" x2="660" y2="220" stroke="#1f5fa8" stroke-width="1.8" marker-end="url(#a1b)"/>
+  <text x="668" y="182" font-size="10.5" fill="#1f5fa8">page loads,</text>
+  <text x="668" y="195" font-size="10.5" fill="#1f5fa8">paced</text>
+</svg>

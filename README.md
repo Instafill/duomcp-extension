@@ -11,35 +11,14 @@ Tools: [Etsy](https://duomcp.com/etsy-mcp), [Midjourney](https://duomcp.com/midj
 
 ## Architecture
 
-```mermaid
-flowchart LR
-  A["AI agent<br/>(MCP client)"] -- "tools/call" --> S["duomcp.com<br/>MCP + OAuth, stateless"]
-  S <--> Q[("job queue<br/>1 h TTL")]
-  S -. "Web Push: poll now" .-> E
-  subgraph B["your browser"]
-    E["this extension<br/>service worker"] -- "paced page loads" --> P["the site,<br/>your session"]
-  end
-  E -- "poll / result" --> S
-```
+![Architecture: agent, server, job queue, push service, and the extension in your browser](docs/architecture.svg)
 
 The server can't reach your machine and holds no sockets, so calls wait in a queue and a push wakes the worker. A
 1-minute alarm covers lost pushes.
 
-```mermaid
-sequenceDiagram
-  participant A as Agent
-  participant S as Server
-  participant E as Extension
-  participant P as Site
-  A->>S: tools/call
-  S-->>E: push (tool name only)
-  E->>S: POST /ext/poll
-  S->>E: job, claimed once
-  E->>P: wait for the gap, open page, act, read back
-  E->>S: POST /ext/result
-  S->>A: result
-  Note over A,S: over 50 s: "RUNNING job id", then the agent polls duo_job(id)
-```
+![One tool call, from the agent's request to the read-back](docs/tool-call.svg)
+
+More in the paper: [design](https://duomcp.com/paper#s4), [safety](https://duomcp.com/paper#s5), [measurements](https://duomcp.com/paper#s8), [limitations](https://duomcp.com/paper#s9).
 
 ## Packs
 
