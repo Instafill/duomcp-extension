@@ -10,9 +10,9 @@ https://duomcp.com/etsy-mcp.
 
 ## What it does and does not do
 
-- It only acts on the sites in `packs/` (today: Etsy). The browser only lets it reach those sites
+- It only acts on the sites in `packs/` (today: Etsy, and Midjourney for users who turn it on). The browser only lets it reach those sites
   (`host_permissions` in `packages/extension/manifest.json`) plus duomcp.com, where it picks up your agent's calls.
-- It works in **its own tab** and never drives the tabs you are using.
+- It works in **its own tab** (Midjourney: a window it opens while sending a job) and never drives the tabs you are using.
 - It is **paced like a person**: one page load every 30 s on Etsy, daily caps, and it stops for the day if the site
   shows a restricted or "are you a robot" page (`src/limits.ts`, `src/pacer.ts`). It never solves captchas.
 - Write tools save nothing unless asked: `save: "check"` reports what would change. It has no purchase, payment or
