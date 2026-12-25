@@ -2,7 +2,7 @@
   "id": "gsc",
   "name": "Google Search Console",
   "optIn": true,
-  "version": "1.0.1",
+  "version": "1.1.0",
   "minInterpreter": "1",
   "domains": [
     "search.google.com"
@@ -232,6 +232,44 @@
           "id": "run",
           "op": "native",
           "fn": "gsc.validate",
+          "args": {
+            "input": "{{input}}"
+          }
+        }
+      ]
+    },
+    {
+      "id": "gsc_request_indexing",
+      "kind": "write",
+      "description": "Search Console's \"Request indexing\" for one page: inspects the URL on the URL Inspection page and, with start: true, presses Request indexing there, so Google runs its live test and adds the page to its priority crawl queue. Without start: true it only reads Google's verdict (on Google or not, why, last crawl) and presses nothing. Google allows about 10 requests a property a day; a rejected live test, the daily quota or a reCAPTCHA check stops it and says so. Usually 10 to 60 seconds; if Google's test is still running after 90 s it answers \"still testing\": call again with the same url to read the result (it does not press twice).",
+      "input": {
+        "type": "object",
+        "properties": {
+          "property": {
+            "type": "string",
+            "maxLength": 2000,
+            "description": "A Search Console property, exactly as gsc_sites lists it: \"sc-domain:example.com\" (a domain property) or \"https://example.com/\" (a URL-prefix property)."
+          },
+          "url": {
+            "type": "string",
+            "maxLength": 2000,
+            "description": "The page's full address, inside the property, e.g. https://example.com/blog/post."
+          },
+          "start": {
+            "type": "boolean",
+            "description": "true: press \"Request indexing\". Default false: inspect only."
+          }
+        },
+        "required": [
+          "property",
+          "url"
+        ]
+      },
+      "steps": [
+        {
+          "id": "run",
+          "op": "native",
+          "fn": "gsc.requestIndexing",
           "args": {
             "input": "{{input}}"
           }

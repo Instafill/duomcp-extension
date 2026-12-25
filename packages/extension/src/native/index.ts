@@ -32,4 +32,5 @@ export const NATIVE: Record<string, NativeFn> = {
   "gsc.indexing": gsc.indexing,
   "gsc.indexingPages": gsc.indexingPages,
   "gsc.validate": gsc.validate,
+  "gsc.requestIndexing": gsc.requestIndexing,
 };

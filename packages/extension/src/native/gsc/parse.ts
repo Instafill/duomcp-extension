@@ -190,3 +190,15 @@ export function findReason(reasons: Reason[], want: string): Reason | undefined 
   const w = want.trim().toLowerCase();
   return reasons.find((r) => r.reason_key === want) || reasons.find((r) => (r.reason_code || "").toLowerCase() === w) || reasons.find((r) => (r.reason || "").toLowerCase() === w) || reasons.find((r) => w.length > 3 && (r.reason || "").toLowerCase().includes(w));
 }
+
+// ---- Request indexing (URL Inspection) ----
+/** Is `url` a page of `property`? A domain property covers the domain and its subdomains, on http and https; a
+ * URL-prefix property covers the URLs that start with it. Search Console refuses any other URL. */
+export function urlInProperty(property: string, url: string): boolean {
+  let u: URL;
+  try { u = new URL(url); } catch { return false; }
+  if (!/^https?:$/.test(u.protocol)) return false;
+  const m = /^sc-domain:(.+)$/i.exec(property);
+  if (m) { const d = m[1].toLowerCase(); const h = u.hostname.toLowerCase(); return h === d || h.endsWith("." + d); }
+  return url.startsWith(property) || url + "/" === property;
+}

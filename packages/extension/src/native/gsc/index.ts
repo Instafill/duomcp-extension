@@ -5,12 +5,14 @@
 //  - Every tool is a bounded read: a few requests for a report, at most 30 for a batch of drilldowns. A caller that wants
 //    a whole site's links calls again with the next batch; no call holds the browser for minutes.
 //  - A request Search Console answers with an HTTP error (a 429, or a signed-out page) stops the call at once.
+//  - The exception is gsc_request_indexing: "Request indexing" is pressed on the URL Inspection page itself (requestIndexing
+//    below), because its last request carries a reCAPTCHA token that only Google's own page makes.
 // Ported from Builders HQ's GSC Capture extension (2026-12-16/17), which mapped the request codes (parse.ts).
 import type { NativeCall } from "../index";
 import * as Tab from "../../tab";
 import * as Pacer from "../../pacer";
 import { ToolError, signInText } from "../../errors";
-import { pageRpc, pageAccount } from "./page";
+import { pageRpc, pageAccount, pageInspect } from "./page";
 import * as P from "./parse";
 
 const HOME = "https://search.google.com/search-console";
@@ -18,8 +20,9 @@ const ON_SITE = /^https:\/\/search\.google\.com\/search-console/;
 export const MAX_DRILLDOWNS = 30;
 export const MAX_REASONS = 10;
 export const MAX_SITES = 100;
-/** Tests shorten the pause between two requests. */
-export const timing = { gapMs: 700, jitterMs: 350, accessGapMs: 300 };
+/** Tests shorten the pause between two requests. testWaitMs: how long one call waits for Google's live test before it
+ * answers "still testing" (the browser runs one call at a time, so no call holds it for minutes). */
+export const timing = { gapMs: 700, jitterMs: 350, accessGapMs: 300, testWaitMs: 90000 };
 
 type Out = { text: string; data: unknown };
 type Input = Record<string, any>;
@@ -239,4 +242,45 @@ export async function validate(c: NativeCall): Promise<Out> {
   const after = await read();
   const started = after.state_code === 3;
   return { text: started ? `${name}: validation started on ${n(after.pages)} pages. Google checks them over the next days; gsc_indexing shows the state.` : `${name}: "Validate fix" was pressed, but Search Console does not show a running validation yet (state ${after.state_code}). Read it again with gsc_indexing in a minute before pressing again.`, data: { ...base, started, after, calls: s.calls + 1 } };
+}
+
+/** "Request indexing" on the URL Inspection page, pressed the way a person presses it (owner, 2026-12-24: the extension
+ * clicks the real button; Google's own page then runs its live test and its reCAPTCHA check). Without start: true it
+ * only inspects the URL and presses nothing. A reCAPTCHA challenge, Google's daily quota or a rejected live test stops
+ * it and says so; it never retries by itself. One URL a call: Google allows about 10 requests a property a day. */
+export async function requestIndexing(c: NativeCall): Promise<Out> {
+  const i = inputOf(c);
+  const property = propertyOf(i);
+  const url = String(i.url || "").trim();
+  if (!/^https?:\/\/\S{3,2000}$/.test(url)) throw new ToolError("url must be the page's full address, e.g. https://example.com/page");
+  if (!P.urlInProperty(property, url)) throw new ToolError(`${url} is not in the property ${property}: Search Console inspects only that property's pages (gsc_sites lists your properties)`);
+  const start = i.start === true;
+  // on the property already (Overview or URL Inspection): no page load; else one, paced like every other
+  const cur = await Tab.currentUrl(c.tabId);
+  let onProperty = false;
+  try { onProperty = ON_SITE.test(cur) && new URL(cur).searchParams.get("resource_id") === property; } catch { /* not a URL */ }
+  if (!onProperty || !(await Tab.awake(c.tabId))) {
+    const { paceNav } = await import("../../interp");
+    await paceNav(c.pack, c.progress);
+    await Pacer.refresh(c.pack);
+    c.progress("opening Search Console");
+    await Tab.load(c.tabId, HOME + "?resource_id=" + encodeURIComponent(property));
+    await Tab.sleep(1500);
+  }
+  const landed = await Tab.currentUrl(c.tabId);
+  if (!ON_SITE.test(landed) || /\/search-console\/about/.test(landed)) throw new ToolError(signInText(c.pack));
+  c.progress(start ? "inspecting the URL, then pressing Request indexing" : "inspecting the URL");
+  const r = await Tab.inPage(c.tabId, pageInspect, [url, start, timing.testWaitMs], timing.testWaitMs + 45000);
+  if (!r.ok) throw new ToolError(r.why === "signin" ? signInText(c.pack) : `${url}: ${r.why}. Nothing was requested.`);
+  const state = `Google: ${r.verdict || "verdict not read"}${r.coverage ? " (" + r.coverage + ")" : ""}${r.last_crawl && r.last_crawl !== "N/A" ? ", last crawl " + r.last_crawl : ""}.`;
+  const data = { property, url, verdict: r.verdict, coverage: r.coverage, last_crawl: r.last_crawl, button: r.button, pressed: !!r.pressed, outcome: r.outcome || null, message: r.dialog || null };
+  if (!start) return { text: `Check only: nothing was pressed. ${state}\n${url}\n${r.button ? 'Call again with start: true to press "' + (/again/i.test(r.button) ? "Request again" : "Request indexing") + '".' : "Search Console shows no Request indexing button for it."}`, data: { ...data, check_only: true } };
+  switch (r.outcome) {
+    case "requested": return { text: `Indexing requested: Google added the page to its priority crawl queue (asking again does not move it up).\n${url}\n${state}`, data: { ...data, requested: true } };
+    case "rejected": return { text: `Indexing request rejected: Google's live test found indexing issues with the page (a 404, noindex, a redirect, a robots.txt block...). Nothing was queued.\n${url}\n${state} Search Console's live test (Test live URL) shows the issue.`, data: { ...data, requested: false } };
+    case "quota": return { text: `Quota exceeded: Google allows only so many indexing requests a day for this property. Nothing was queued; try tomorrow.\n${url}`, data: { ...data, requested: false } };
+    case "challenge": return { text: `Stopped: Google showed a reCAPTCHA check in the browser. A person has to clear it there; Duo MCP never answers it. Then call again with the same url to read the result.\n${url}`, data: { ...data, requested: false, needs_person: true } };
+    case "error": return { text: `Search Console could not take the request ("${(r.dialog || "Something went wrong").slice(0, 160)}"). Nothing was queued; try again later.\n${url}`, data: { ...data, requested: false } };
+    default: return { text: `Still testing: Google's live test of the page has not finished in ${Math.round(timing.testWaitMs / 1000)} s. Call gsc_request_indexing again with the same url and start: true to wait for the result; it does not press again.\n${url}`, data: { ...data, requested: null } };
+  }
 }

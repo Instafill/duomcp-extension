@@ -1,10 +1,10 @@
 {
-  "tagline": "Read the Search Console reports Google's API leaves out: links, page indexing with every page, and Validate fix.",
-  "title": "Google Search Console MCP: links, page indexing and Validate fix for Claude and ChatGPT | Duo MCP",
-  "description": "Google Search Console MCP server for Claude, ChatGPT and other AI apps: the Links report, the Page indexing report with every affected page, and Validate fix, read in your own signed-in browser. Every tool explained.",
-  "intro": "These are the tools your AI gets when you turn Google Search Console on and paste your Search Console link into Claude, ChatGPT or another AI app. Google's own Search Console API has search performance, URL Inspection and sitemaps, but no Links report, no Page indexing report and no Validate fix. These tools read those from Search Console itself, in your browser, signed in as you, for the properties your Google account can open.",
-  "warning": "These tools work inside your Google account. They make the same data requests Search Console's own pages make, one at a time and about a second apart, and they stop at the first error. Google's terms do not allow automated access in general, so the risk to your account, however small, is yours. Google Search Console is off until you turn it on in your account.",
-  "writeLabel": "Starts a validation when asked",
+  "tagline": "Read the Search Console reports Google's API leaves out: links, page indexing with every page, Validate fix and Request indexing.",
+  "title": "Google Search Console MCP: links, page indexing, Validate fix and Request indexing for Claude and ChatGPT | Duo MCP",
+  "description": "Google Search Console MCP server for Claude, ChatGPT and other AI apps: the Links report, the Page indexing report with every affected page, Validate fix and Request indexing, in your own signed-in browser. Every tool explained.",
+  "intro": "These are the tools your AI gets when you turn Google Search Console on and paste your Search Console link into Claude, ChatGPT or another AI app. Google's own Search Console API has search performance, URL Inspection and sitemaps, but no Links report, no Page indexing report, no Validate fix and no Request indexing. These tools read those from Search Console itself, in your browser, signed in as you, for the properties your Google account can open.",
+  "warning": "These tools work inside your Google account. They make the same data requests Search Console's own pages make, one at a time and about a second apart, and they stop at the first error. Google's terms do not allow automated access in general, so the risk to your account, however small, is yours. Google Search Console is off until you turn it on in your account. Request indexing is pressed on Search Console's own page, where Google checks with reCAPTCHA that a person is there: if Google asks for a check, the tool stops and a person clears it in the browser.",
+  "writeLabel": "Presses a button only when asked",
   "jobExample": "a long list of link tables",
   "shotsNote": "Screenshots: Search Console's own pages for one of our sites, with the parts each tool reads marked in red. The account picture is blurred.",
   "tools": {
@@ -66,6 +66,16 @@
         "Validate fix: pressed only when the call says start"
       ],
       "alt": "Search Console's page for the reason \"Not found (404)\" on buildershq.net. Red boxes mark 1 the reason and 2 the Validate fix button."
+    },
+    "gsc_request_indexing": {
+      "title": "Request indexing",
+      "summary": "Asks Google to crawl one page soon, as the Request indexing button on URL Inspection does: the tool inspects the URL and, when the call says start, presses the button. Google then runs a live test of the page and either adds it to its priority crawl queue or rejects it (a 404, noindex, a block). Asked without start, it only reports Google's verdict and presses nothing. Google allows about 10 requests a property a day; if Google shows a reCAPTCHA check, the tool stops for a person.",
+      "marks": [
+        "The URL inspected, typed into Search Console's \"Inspect any URL\" box",
+        "Google's verdict for it, and why",
+        "Request indexing: pressed only when the call says start"
+      ],
+      "alt": "Search Console's URL Inspection page for buildershq.net/pricing. Red boxes mark 1 the inspected URL, 2 the verdict \"URL is not on Google\" and 3 the Request indexing button. The account picture is blurred."
     }
   }
 }

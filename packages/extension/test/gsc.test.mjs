@@ -13,15 +13,15 @@ const native = fs.readFileSync(path.join(here, '../src/native/index.ts'), 'utf8'
 const manifest = JSON.parse(fs.readFileSync(path.join(here, '../manifest.json'), 'utf8'));
 const SITE = 'sc-domain:example.com';
 
-test('gsc pack: opt-in, one domain the extension may reach, native steps that exist, one write tool', () => {
+test('gsc pack: opt-in, one domain the extension may reach, native steps that exist, two write tools', () => {
   assert.equal(pack.optIn, true);
   assert.deepEqual(pack.domains, ['search.google.com']);
   assert.ok(manifest.host_permissions.includes('https://search.google.com/*'));
-  assert.deepEqual(pack.tools.map((t) => t.id), ['gsc_sites', 'gsc_links', 'gsc_link_details', 'gsc_indexing', 'gsc_indexing_pages', 'gsc_validate_fix']);
+  assert.deepEqual(pack.tools.map((t) => t.id), ['gsc_sites', 'gsc_links', 'gsc_link_details', 'gsc_indexing', 'gsc_indexing_pages', 'gsc_validate_fix', 'gsc_request_indexing']);
   for (const t of pack.tools) {
     assert.equal(t.steps.length, 1); assert.equal(t.steps[0].op, 'native');
     assert.ok(native.includes('"' + t.steps[0].fn + '"'), t.steps[0].fn + ' is not in the extension');
-    assert.equal(t.kind, t.id === 'gsc_validate_fix' ? 'write' : 'read', t.id);
+    assert.equal(t.kind, ['gsc_validate_fix', 'gsc_request_indexing'].includes(t.id) ? 'write' : 'read', t.id);
     assert.ok(!t.follow, 'every call is short: nothing to deliver later');
     assert.ok(!('reason' in t.input.properties), t.id + ': "reason" is the activity log\'s word, the server takes it off');
   }
@@ -122,4 +122,14 @@ test('gsc indexing: a reason is found by key, code or words; pages and validatio
   assert.equal(g[0].urls[1].last_crawled, null);
   assert.deepEqual(P.validationState(v), { version: 77, state_code: 3, pages: 80, groups: [['pending', 2], ['failed', 5], ['code 8', 0]] });
   assert.deepEqual(P.validationState(null), { version: null, state_code: null, pages: null, groups: [] });
+});
+
+test('gsc request indexing: a URL must be a page of the property', () => {
+  for (const [prop, url] of [['sc-domain:example.com', 'https://example.com/a'], ['sc-domain:example.com', 'http://shop.example.com/'], ['https://example.com/blog/', 'https://example.com/blog/post'], ['https://example.com/', 'https://example.com']])
+    assert.ok(P.urlInProperty(prop, url), prop + ' ' + url);
+  for (const [prop, url] of [['sc-domain:example.com', 'https://notexample.com/'], ['sc-domain:example.com', 'ftp://example.com/'], ['https://example.com/blog/', 'https://example.com/shop'], ['https://example.com/', 'http://example.com/'], ['sc-domain:example.com', 'nope']])
+    assert.ok(!P.urlInProperty(prop, url), prop + ' ' + url);
+  const t = pack.tools.find((x) => x.id === 'gsc_request_indexing');
+  assert.deepEqual(t.input.required, ['property', 'url']);
+  assert.equal(t.input.properties.start.type, 'boolean');
 });
