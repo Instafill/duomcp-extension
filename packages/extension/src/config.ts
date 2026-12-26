@@ -25,8 +25,9 @@ export async function forget(): Promise<void> { await chrome.storage.local.remov
 
 export const version = () => chrome.runtime.getManifest().version;
 
-/** The sites this browser takes calls for (empty = every site). Set on the settings page; a browser nobody can click in
- * (a server's shop browser) takes them from `serves.txt` in the extension's folder (site ids, comma or line separated).
+/** The sites this browser takes calls for (empty = every site). Set on the settings page, or by the link the browser
+ * was paired with (`ops link <email> <sites>`), which lets several browsers share one extension folder; failing those,
+ * `serves.txt` in the extension's folder (site ids, comma or line separated).
  * When the user has several browsers, a call goes to one that names its site before one that serves every site. */
 export async function getServes(): Promise<string[]> {
   const { serves } = await chrome.storage.local.get("serves");

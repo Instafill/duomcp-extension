@@ -351,6 +351,8 @@ export async function pair(base: string, code: string): Promise<{ email: string 
   if (!r.ok || !j.token) throw new Error(j.error || "pairing failed (" + r.status + ")");
   disconnect();
   await chrome.storage.local.set({ base });
+  // A link made for one browser can name the sites it serves; it becomes this browser's own choice (settings page).
+  if (Array.isArray(j.serves) && j.serves.length) await Cfg.setServes(j.serves.map(String));
   await Cfg.setAccount(String(j.token), String(j.email || ""));
   connect();
   return { email: String(j.email || "") };
