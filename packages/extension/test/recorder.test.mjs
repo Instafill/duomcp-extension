@@ -102,3 +102,26 @@ test('the recorded tour shows its three writes, and where their values came from
   assert.match(from('RYZlBc')['[5]'], /answer of R9twCc at \[2\]/, "Validate fix sends the version R9twCc's answer gave");
   assert.match(from('Fj3Owf')['[1]'], /never seen/, 'Request indexing carries a value the page made itself (reCAPTCHA): it cannot be replayed');
 });
+
+// 0.8: the layout the admin wall draws; a table row's words are data (a buyer's name), not UI
+test('layout boxes keep their place and UI labels; rows, row cells and a clicked row become tokens', async () => {
+  const { traceEvent } = await import('../.test-build/recsan.js');
+  const t = new Tokens();
+  const page = traceEvent({ t: 'page', url: 'https://www.etsy.com/your/orders', title: 'Orders', headings: ['Orders'], layout: { vw: 1280, vh: 800, boxes: [
+    { k: 'h', x: 10.4, y: 20, w: 300, h: 40, l: 'Orders' },
+    { k: 'btn', x: 900, y: 20, w: 120, h: 36, l: 'Mark as shipped' },
+    { k: 'row', x: 0, y: 100, w: 1280, h: 48, l: 'Jane Buyer' },
+    { k: 'evil', x: 0, y: 0, w: 1, h: 1, l: 'x' },
+  ] } }, t, ['www.etsy.com']);
+  assert.deepEqual(page.layout.boxes.map((b) => b.k), ['h', 'btn', 'row'], 'unknown kinds are dropped');
+  assert.equal(page.layout.boxes[0].x, 10);
+  assert.equal(page.layout.boxes[1].l, 'Mark as shipped');
+  assert.match(page.layout.boxes[2].l, /^<TEXT#\d+>$/);
+  const click = traceEvent({ t: 'click', el: { tag: 'tr', text: 'Jane Buyer' }, ctx: { row: { index: 0, of: 3, cells: ['Jane Buyer', 'PAID', '42'] }, columns: ['Buyer', 'Status', 'Total'] }, at: { x: 50.7, y: 120 }, rect: { x: 0, y: 100, w: 1280, h: 48 }, vw: 1280, vh: 800 }, t, ['www.etsy.com']);
+  assert.match(click.el.text, /^<TEXT#\d+>$/);
+  assert.equal(click.el.text, page.layout.boxes[2].l, 'the same name is the same token');
+  assert.deepEqual(click.ctx.row.cells.slice(1), ['PAID', '42']);
+  assert.deepEqual(click.ctx.columns, ['Buyer', 'Status', 'Total']);
+  assert.deepEqual(click.at, { x: 51, y: 120 });
+  assert.ok(!JSON.stringify([page, click]).includes('Jane'), 'no name survives');
+});

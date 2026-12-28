@@ -69,7 +69,7 @@ async function handle(m: any, sender: chrome.runtime.MessageSender): Promise<unk
     case "recStart":
     case "recStop": {
       if (!ext) return { ok: false, error: "not allowed" };
-      try { return { ok: true, ...(m.op === "recStart" ? await Rec.start(String(m.site || "")) : await Rec.stop(await Cfg.getAccount(), m.keep !== false)) }; } catch (e: any) { return { ok: false, error: String(e.message || e) }; }
+      try { return { ok: true, ...(m.op === "recStart" ? await Rec.start(String(m.site || ""), String(m.note || "")) : await Rec.stop(await Cfg.getAccount(), m.keep !== false)) }; } catch (e: any) { return { ok: false, error: String(e.message || e) }; }
     }
     // ---- from the popup and options page only ----
     case "status": {

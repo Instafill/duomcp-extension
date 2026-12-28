@@ -11,3 +11,12 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
 .stop { color: var(--bad); font-size: 12px; }
 .site { padding: 8px 0; border-top: 1px solid var(--line); }
 .site b { display: block; }
+
+.recbox { margin: 10px 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; }
+.recbox p { margin: 4px 0 8px; font-size: 12px; }
+.rec-form { display: flex; gap: 6px; margin-bottom: 8px; }
+.rec-form input { flex: 1; min-width: 0; font: inherit; padding: 6px 8px; border-radius: 6px; border: 1px solid var(--line); }
+.rec-live { color: var(--bad); font-weight: 700; display: flex; align-items: center; gap: 6px; }
+.rec-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--bad); animation: recpulse 1.4s infinite; }
+@keyframes recpulse { 50% { opacity: .35; } }
+#rec-msg { font-size: 12px; margin-top: 4px; }

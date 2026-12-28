@@ -4,7 +4,20 @@
 <h1><img src="icons/icon48.png" alt="">Duo MCP</h1>
 <div class="row"><span id="conn"><span class="dot"></span>…</span><button id="connect" class="primary" hidden>Connect</button></div>
 <div class="row"><span class="mute" id="who"></span></div>
-<div id="rec" class="row"></div>
+<section id="recbox" class="recbox" hidden>
+  <div id="rec-idle">
+    <b>Record a task</b>
+    <p class="mute">Show Duo MCP a task once on a site: it notes what you click and type and the site's own requests. Values are never kept, only placeholders.</p>
+    <div class="rec-form"><select id="rec-site" aria-label="Site"></select><input id="rec-note" type="text" maxlength="300" placeholder="What will you show? (optional)"></div>
+    <button id="rec-start" class="primary">Start recording</button>
+  </div>
+  <div id="rec-on" hidden>
+    <div class="rec-live"><span class="rec-dot"></span>REC <span id="rec-what"></span></div>
+    <div class="mute" id="rec-count"></div>
+    <div class="rec-form"><button id="rec-stop" class="primary">Stop and send</button><button id="rec-drop">Discard</button></div>
+  </div>
+  <div id="rec-msg" class="mute"></div>
+</section>
 <div id="sites"></div>
 <div class="row"><a href="#" id="opts" class="mute">Settings</a><span class="mute" id="ver"></span></div>
 <script src="popup.js"></script>

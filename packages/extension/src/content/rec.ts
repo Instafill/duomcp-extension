@@ -68,10 +68,35 @@
     if (heads.length) c.under = firstLine(heads[heads.length - 1]).slice(0, 80);
     return c;
   }
+  /** Where the page has its parts now: headings, controls, fields, tabs, rows and open dialogs, as boxes in the visible
+   * part of the page (CSS pixels) with their labels (a field's label, never its value). The admin wall draws the page
+   * from these. At most 90 boxes, dialogs and headings first. */
+  function layout(): Record<string, unknown> {
+    const vw = innerWidth, vh = innerHeight;
+    const kinds: [string, string][] = [["dialog", "[role=dialog],[role=alertdialog]"], ["h", "h1,h2,h3,[role=heading]"], ["input", "input:not([type=hidden]),select,textarea,[role=combobox],[role=searchbox]"], ["btn", "button,[role=button]"], ["tab", "[role=tab]"], ["link", "a[href]"], ["row", "tr,[role=row]"]];
+    const boxes: Record<string, unknown>[] = [];
+    const seen = new Set<Element>();
+    for (const [k, sel] of kinds) {
+      for (const e of document.querySelectorAll(sel)) {
+        if (boxes.length >= 90 || seen.has(e) || !shown(e)) continue;
+        const r = e.getBoundingClientRect();
+        if (r.width < 4 || r.height < 4 || r.bottom < 0 || r.right < 0 || r.top > vh || r.left > vw) continue;
+        seen.add(e);
+        const secret = secretField(e);
+        const l = k === "input" ? (secret ? "" : e.getAttribute("aria-label") || (e as HTMLInputElement).placeholder || (e as HTMLInputElement).name || "") : k === "dialog" ? firstLine(e.querySelector("h1,h2,h3,[role=heading]") || e) : e.getAttribute("aria-label") || firstLine(e);
+        boxes.push({ k, x: Math.round(r.left), y: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height), l: String(l).slice(0, 80) });
+      }
+    }
+    return { vw, vh, boxes };
+  }
+  let layoutTimer: ReturnType<typeof setTimeout> | null = null;
+  /** A layout after the page settles (a click opened a dialog, a table filled in). */
+  const layoutSoon = (why: string) => { if (layoutTimer) clearTimeout(layoutTimer); layoutTimer = setTimeout(() => { layoutTimer = null; post({ t: "layout", why, url: location.href, layout: layout() }); }, 900); };
+
   /** The page as a state: its address, title, headings, tabs and the dialogs that are open (labels only). */
   function page(why: string) {
     const lab = (sel: string, n: number) => [...document.querySelectorAll(sel)].filter(shown).slice(0, n).map((h) => firstLine(h).slice(0, 80)).filter(Boolean);
-    post({ t: "page", why, url: location.href, title: document.title, headings: lab("h1,h2,[role=heading][aria-level='1'],[role=heading][aria-level='2']", 10), tabs: lab("[role=tab]", 12), dialogs: lab("[role=dialog],[role=alertdialog]", 3), inputs: [...document.querySelectorAll("input,select,textarea")].filter(shown).slice(0, 12).map((x) => describe(x)) });
+    post({ t: "page", why, url: location.href, title: document.title, headings: lab("h1,h2,[role=heading][aria-level='1'],[role=heading][aria-level='2']", 10), tabs: lab("[role=tab]", 12), dialogs: lab("[role=dialog],[role=alertdialog]", 3), inputs: [...document.querySelectorAll("input,select,textarea")].filter(shown).slice(0, 12).map((x) => describe(x)), layout: layout() });
   }
 
   const onClick = (ev: MouseEvent) => {
@@ -80,7 +105,9 @@
     if (!e || !(e instanceof Element)) return;
     const el = describe(e);
     if (!el.label && !el.text && target instanceof Element) el.text = firstLine(target).slice(0, 120) || undefined; // the words that were clicked
-    post({ t: "click", el, ctx: context(e), at: { x: Math.round(ev.clientX), y: Math.round(ev.clientY) }, synthetic: ev.isTrusted ? undefined : true }); // synthetic: a script's click, not a person's input
+    const r = e.getBoundingClientRect();
+    layoutSoon("after a click");
+    post({ t: "click", el, rect: { x: Math.round(r.left), y: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height) }, vw: innerWidth, vh: innerHeight, ctx: context(e), at: { x: Math.round(ev.clientX), y: Math.round(ev.clientY) }, synthetic: ev.isTrusted ? undefined : true }); // synthetic: a script's click, not a person's input
   };
   const val = (e: Element) => (e instanceof HTMLSelectElement ? (e.selectedOptions[0] ? e.selectedOptions[0].text : e.value) : (e as HTMLInputElement).value);
   const onChange = (ev: Event) => {

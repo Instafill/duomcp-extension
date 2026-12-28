@@ -234,9 +234,22 @@ function ctx(c: any, T: Tokens): Record<string, unknown> | undefined {
   const o: Record<string, unknown> = {};
   if (c.dialog) o.dialog = T.ui(c.dialog, 100);
   if (c.under) o.under = T.ui(c.under);
-  if (c.row) o.row = { index: c.row.index, of: c.row.of, cells: (c.row.cells || []).map((x: string) => T.ui(x)) };
+  // a table row holds data (a buyer's name, an order): its cells are tokens unless ALL-CAPS codes; column heads are UI
+  if (c.row) o.row = { index: c.row.index, of: c.row.of, cells: (c.row.cells || []).map((x: string) => dataText(x, T)) };
   if (Array.isArray(c.columns)) o.columns = c.columns.map((x: string) => T.ui(x, 40));
   return Object.keys(o).length ? o : undefined;
+}
+
+/** Text that is a page's data, not its UI (a table row, a cell): a token, except numbers and ALL-CAPS codes. */
+const dataText = (x: unknown, T: Tokens) => { const s = String(x ?? "").replace(/\s+/g, " ").trim(); return s === "" ? "" : T.str(s.slice(0, 200), true); };
+const ROWISH = (el: any) => el && (/^(tr|td|th)$/.test(el.tag) || /^(row|gridcell|cell)$/.test(el.role || ""));
+const px = (v: unknown) => (typeof v === "number" && isFinite(v) ? Math.round(v) : 0);
+const rect = (r: any) => (r && typeof r === "object" ? { x: px(r.x), y: px(r.y), w: px(r.w), h: px(r.h) } : undefined);
+/** A layout (content/rec.ts layout()): boxes keep their place and kind; a row's label is data, the others UI text. */
+function layoutOf(l: any, T: Tokens): Record<string, unknown> | undefined {
+  if (!l || typeof l !== "object" || !Array.isArray(l.boxes)) return undefined;
+  const KINDS = new Set(["dialog", "h", "input", "btn", "tab", "link", "row"]);
+  return { vw: px(l.vw), vh: px(l.vh), boxes: l.boxes.slice(0, 90).filter((b: any) => b && KINDS.has(b.k)).map((b: any) => ({ k: b.k, ...rect(b), l: b.k === "row" ? dataText(b.l, T) : T.ui(b.l, 60) })) };
 }
 
 /** One event from a recorded page (content/rec.ts) -> its trace form, or null when it is not kept (a request to
@@ -251,12 +264,17 @@ export function traceEvent(ev: any, T: Tokens, domains: string[]): Record<string
       if (!domains.includes(host)) return null; // the site's own requests only (not analytics, not other sites)
       return { t: "net", ...netEvent(raw, T) };
     }
-    case "click": return { t: "click", el: element(ev.el, T), ctx: ctx(ev.ctx, T), synthetic: ev.synthetic || undefined };
+    case "click": {
+      const el = element(ev.el, T);
+      if (el && ROWISH(ev.el) && ev.el.text) el.text = dataText(ev.el.text, T); // a clicked row's words are data
+      return { t: "click", el, ctx: ctx(ev.ctx, T), at: ev.at ? { x: px(ev.at.x), y: px(ev.at.y) } : undefined, rect: rect(ev.rect), vw: ev.vw ? px(ev.vw) : undefined, vh: ev.vh ? px(ev.vh) : undefined, synthetic: ev.synthetic || undefined };
+    }
+    case "layout": return { t: "layout", why: String(ev.why || "").slice(0, 40), url: address(String(ev.url || ""), T), layout: layoutOf(ev.layout, T) };
     case "toggle": return { t: "toggle", el: element(ev.el, T), ctx: ctx(ev.ctx, T), checked: !!ev.checked };
     case "input": return { t: "input", el: element(ev.el, T), ctx: ctx(ev.ctx, T), value: T.typed(String(ev.value ?? ""), ev.value == null || !!(ev.el && ev.el.secret)) };
     case "key": return { t: "key", key: String(ev.key).slice(0, 10), el: element(ev.el, T), ctx: ctx(ev.ctx, T), value: ev.value == null ? undefined : T.typed(String(ev.value), !!(ev.el && ev.el.secret)) };
     case "dialog": return { t: "dialog", title: T.ui(ev.title, 120), text: T.ui(ev.text, 300), buttons: (ev.buttons || []).map((b: string) => T.ui(b, 40)) };
-    case "page": return { t: "page", why: String(ev.why || "").slice(0, 40), url: address(String(ev.url || ""), T), title: T.ui(ev.title, 120), headings: (ev.headings || []).map((h: string) => T.ui(h)), tabs: (ev.tabs || []).map((h: string) => T.ui(h, 40)), dialogs: (ev.dialogs || []).map((h: string) => T.ui(h)), inputs: (ev.inputs || []).map((x: any) => element(x, T)) };
+    case "page": return { t: "page", why: String(ev.why || "").slice(0, 40), url: address(String(ev.url || ""), T), title: T.ui(ev.title, 120), headings: (ev.headings || []).map((h: string) => T.ui(h)), tabs: (ev.tabs || []).map((h: string) => T.ui(h, 40)), dialogs: (ev.dialogs || []).map((h: string) => T.ui(h)), inputs: (ev.inputs || []).map((x: any) => element(x, T)), layout: layoutOf(ev.layout, T) };
     default: return null;
   }
 }
