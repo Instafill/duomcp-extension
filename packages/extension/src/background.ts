@@ -4,6 +4,7 @@ import * as Conn from "./conn";
 import * as Packs from "./packs";
 import * as Pacer from "./pacer";
 import { activeRunIn } from "./interp";
+import * as Rec from "./record";
 
 Pacer.install();
 const ready = Packs.loadSaved().then(() => Conn.restore()).then(() => Pacer.refreshAll()).then(() => Conn.pairFromFile()).then(() => Conn.reportInterrupted()).then(() => Conn.onAlarm()).then(() => { Conn.follow(); });
@@ -57,6 +58,19 @@ async function handle(m: any, sender: chrome.runtime.MessageSender): Promise<unk
     }
     case "ping":
       return { ok: true, text: Conn.status().state };
+    // ---- from a page the recorder watches (content/rec.ts): one event, sanitized before it is kept ----
+    case "rec":
+      await Rec.onEvent(m.ev, sender);
+      return { ok: true };
+    // ---- the popup's Record button (a person teaching a site) ----
+    case "recStatus":
+      if (!ext) return { ok: false, error: "not allowed" };
+      return { ok: true, ...(await Rec.status()) };
+    case "recStart":
+    case "recStop": {
+      if (!ext) return { ok: false, error: "not allowed" };
+      try { return { ok: true, ...(m.op === "recStart" ? await Rec.start(String(m.site || "")) : await Rec.stop(await Cfg.getAccount(), m.keep !== false)) }; } catch (e: any) { return { ok: false, error: String(e.message || e) }; }
+    }
     // ---- from the popup and options page only ----
     case "status": {
       if (!ext) return { ok: false, error: "not allowed" };

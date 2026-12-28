@@ -2,7 +2,7 @@
   "id": "gsc",
   "name": "Google Search Console",
   "optIn": true,
-  "version": "1.1.0",
+  "version": "1.2.0",
   "minInterpreter": "1",
   "domains": [
     "search.google.com"
@@ -270,6 +270,105 @@
           "id": "run",
           "op": "native",
           "fn": "gsc.requestIndexing",
+          "args": {
+            "input": "{{input}}"
+          }
+        }
+      ]
+    },
+    {
+      "id": "gsc_performance",
+      "kind": "read",
+      "description": "Search Console's Performance report (Search results) for one property, as its page shows it: clicks, impressions, CTR and average position by query, page, country, device, date or search type, over the last N days, plus the daily chart. Two requests, about 2 seconds.",
+      "input": {
+        "type": "object",
+        "properties": {
+          "property": {
+            "type": "string",
+            "maxLength": 2000,
+            "description": "A Search Console property, exactly as gsc_sites lists it: \"sc-domain:example.com\" (a domain property) or \"https://example.com/\" (a URL-prefix property)."
+          },
+          "dimension": {
+            "type": "string",
+            "enum": [
+              "query",
+              "page",
+              "country",
+              "device",
+              "date",
+              "search_type"
+            ],
+            "description": "What the rows are, as the report's tabs. Default query."
+          },
+          "days": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 480,
+            "description": "The last N days (the page's 7 days, 28 days, 3 months = 90). Default 28."
+          },
+          "search_type": {
+            "type": "string",
+            "enum": [
+              "web",
+              "image",
+              "video",
+              "news"
+            ],
+            "description": "Default web."
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 5000,
+            "description": "At most this many rows (default 1000)."
+          }
+        },
+        "required": [
+          "property"
+        ]
+      },
+      "steps": [
+        {
+          "id": "run",
+          "op": "native",
+          "fn": "gsc.performance",
+          "args": {
+            "input": "{{input}}"
+          }
+        }
+      ]
+    },
+    {
+      "id": "gsc_sitemaps",
+      "kind": "write",
+      "description": "Search Console's Sitemaps page for one property: every submitted sitemap with its status, discovered pages and when Google last read it. With submit (a sitemap's address) and start: true it submits that sitemap, as the page's SUBMIT button does; without start: true it only reads and submits nothing.",
+      "input": {
+        "type": "object",
+        "properties": {
+          "property": {
+            "type": "string",
+            "maxLength": 2000,
+            "description": "A Search Console property, exactly as gsc_sites lists it: \"sc-domain:example.com\" (a domain property) or \"https://example.com/\" (a URL-prefix property)."
+          },
+          "submit": {
+            "type": "string",
+            "maxLength": 2000,
+            "description": "A sitemap's full address in the property to submit, e.g. https://example.com/sitemap.xml."
+          },
+          "start": {
+            "type": "boolean",
+            "description": "true: submit it. Default false: check only."
+          }
+        },
+        "required": [
+          "property"
+        ]
+      },
+      "steps": [
+        {
+          "id": "run",
+          "op": "native",
+          "fn": "gsc.sitemaps",
           "args": {
             "input": "{{input}}"
           }

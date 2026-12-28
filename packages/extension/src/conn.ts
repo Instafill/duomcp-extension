@@ -13,6 +13,7 @@ import * as Cfg from "./config";
 import * as Packs from "./packs";
 import * as Interp from "./interp";
 import * as Follow from "./follow";
+import * as Rec from "./record";
 import { INTERPRETER } from "./template";
 
 export type State = "unpaired" | "connecting" | "connected" | "offline";
@@ -67,6 +68,8 @@ export const keepaliveActive = () => holds > 0;
 
 class Unauthorized extends Error {}
 
+/** A request to the server with this browser's token (the recorder sends its trace with it). */
+export const request = (acct: Cfg.Account, path: string, body?: unknown, timeoutMs?: number) => call(acct, path, body, timeoutMs);
 async function call(acct: Cfg.Account, path: string, body?: unknown, timeoutMs = 20000): Promise<any> {
   const r = await fetch(acct.base + path, {
     method: body === undefined ? "GET" : "POST",
@@ -253,6 +256,11 @@ async function handleCall(acct: Cfg.Account, m: { id: string; pack: string; tool
     await call(acct, "/ext/result", { id, ...body }).catch(() => undefined);
     return { ok: body.ok, first: String((body.ok ? body.text : body.error) || "").split("\n")[0].slice(0, 120) };
   };
+  // the recorder's commands (duo_record): not a site tool, nothing runs in the Duo MCP tab
+  if (m.pack === "duo" && m.tool === "duo_record") {
+    try { const r = await Rec.command(acct, (m.args || {}) as Record<string, unknown>); return answer({ ok: true, text: r.text, data: r.data }); }
+    catch (e: any) { return answer({ ok: false, error: String(e && e.message ? e.message : e).slice(0, 2000) }); }
+  }
   const found = Packs.findTool(String(m.pack), String(m.tool));
   if (!found) return answer({ ok: false, error: "this browser has no tool " + m.tool + " (update the Duo MCP extension)" });
   if (!Packs.isEnabled(found.pack.id)) return answer({ ok: false, error: found.pack.name + " is turned off for this account" });

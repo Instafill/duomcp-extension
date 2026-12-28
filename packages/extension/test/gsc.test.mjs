@@ -13,15 +13,15 @@ const native = fs.readFileSync(path.join(here, '../src/native/index.ts'), 'utf8'
 const manifest = JSON.parse(fs.readFileSync(path.join(here, '../manifest.json'), 'utf8'));
 const SITE = 'sc-domain:example.com';
 
-test('gsc pack: opt-in, one domain the extension may reach, native steps that exist, two write tools', () => {
+test('gsc pack: opt-in, one domain the extension may reach, native steps that exist, three write tools', () => {
   assert.equal(pack.optIn, true);
   assert.deepEqual(pack.domains, ['search.google.com']);
   assert.ok(manifest.host_permissions.includes('https://search.google.com/*'));
-  assert.deepEqual(pack.tools.map((t) => t.id), ['gsc_sites', 'gsc_links', 'gsc_link_details', 'gsc_indexing', 'gsc_indexing_pages', 'gsc_validate_fix', 'gsc_request_indexing']);
+  assert.deepEqual(pack.tools.map((t) => t.id), ['gsc_sites', 'gsc_links', 'gsc_link_details', 'gsc_indexing', 'gsc_indexing_pages', 'gsc_validate_fix', 'gsc_request_indexing', 'gsc_performance', 'gsc_sitemaps']);
   for (const t of pack.tools) {
     assert.equal(t.steps.length, 1); assert.equal(t.steps[0].op, 'native');
     assert.ok(native.includes('"' + t.steps[0].fn + '"'), t.steps[0].fn + ' is not in the extension');
-    assert.equal(t.kind, ['gsc_validate_fix', 'gsc_request_indexing'].includes(t.id) ? 'write' : 'read', t.id);
+    assert.equal(t.kind, ['gsc_validate_fix', 'gsc_request_indexing', 'gsc_sitemaps'].includes(t.id) ? 'write' : 'read', t.id);
     assert.ok(!t.follow, 'every call is short: nothing to deliver later');
     assert.ok(!('reason' in t.input.properties), t.id + ': "reason" is the activity log\'s word, the server takes it off');
   }
@@ -132,4 +132,27 @@ test('gsc request indexing: a URL must be a page of the property', () => {
   const t = pack.tools.find((x) => x.id === 'gsc_request_indexing');
   assert.deepEqual(t.input.required, ['property', 'url']);
   assert.equal(t.input.properties.start.type, 'boolean');
+});
+
+// Performance and Sitemaps, mapped 2026-12-27 from the recorder's trace; answer shapes as Search Console sent them then.
+test('gsc performance: requests as the page makes them; rows by dimension; the chart', () => {
+  assert.deepEqual(P.perfRequests.table('sc-domain:example.com', 'query', 7, 'web'), ['nDAfwb', ['sc-domain:example.com', 32, null, null, null, [[2], null, [[null, null, 7]], [[6, ['WEB']]], null, null, null, null, null, null, 1, null, null, 2, null, 1]]]);
+  assert.deepEqual(P.perfRequests.chart('sc-domain:example.com', 28, 'image')[1].slice(0, 2), ['sc-domain:example.com', 27]);
+  const m = (v, id) => { const a = Array(9).fill(null); a[1] = v; a[8] = id; return a; };
+  const ctr = (v) => { const a = Array(45).fill(null); a[8] = 7; a[44] = v; return a; };
+  const pos = (v) => { const a = Array(44).fill(null); a[8] = 8; a[43] = v; return a; };
+  const cell = (k) => { const a = Array(18).fill(null); a[16] = true; a[17] = k; return a; };
+  const q = [null, [[[[['blue mug', null], m(3, 5), m(40, 6), ctr(0.075), pos(4.2)]], [[cell({ 519508101: ['usa'] }), m(1, 5), m(2, 6), ctr(0.5), pos(1)]]]]];
+  assert.deepEqual(P.perfRows('query', q)[0], { key: 'blue mug', clicks: 3, impressions: 40, ctr: 0.075, position: 4.2 });
+  assert.equal(P.perfRows('country', q)[1].key, 'usa');
+  assert.equal(P.perfRows('device', [null, [[[[cell({ 1: [null, 2] }), m(5, 5)]]]]])[0].key, 'mobile');
+  const d = Array(7).fill(null); d[6] = Date.UTC(2026, 11, 20);
+  assert.equal(P.perfRows('date', [null, [[[[d, m(1, 5)]]]]])[0].key, '2026-12-20');
+  assert.deepEqual(P.perfChart([null, [[[Date.UTC(2026, 11, 20), [2, 30, 'NaN', 'NaN']]]]]), [{ date: '2026-12-20', clicks: 2, impressions: 30, ctr: null, position: null }]);
+});
+test('gsc sitemaps: list and submit requests; rows', () => {
+  assert.deepEqual(P.sitemapRequests.list('sc-domain:example.com'), ['vyvePb', ['sc-domain:example.com', 'sc-domain:example.com']]);
+  assert.deepEqual(P.sitemapRequests.submit('sc-domain:example.com', 'https://example.com/sitemap.xml'), ['CyYwI', ['sc-domain:example.com', 'https://example.com/sitemap.xml']]);
+  const rows = P.sitemapRows([[['https://example.com/sitemap.xml', 1, Date.UTC(2026, 11, 21), Date.UTC(2026, 11, 27), [[1, 9]], 0, 0, null, 1, true, null, false, false]], 'sc-domain:example.com']);
+  assert.deepEqual(rows[0], { url: 'https://example.com/sitemap.xml', submitted: '2026-12-21T00:00:00.000Z', last_read: '2026-12-27T00:00:00.000Z', discovered_pages: 9, errors: 0, warnings: 0, status: 'success' });
 });

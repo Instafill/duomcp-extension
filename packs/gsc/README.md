@@ -23,4 +23,11 @@ once and reading its request.
   real page 2026-12-24: "Testing if live URL can be indexed", "Indexing requested", "Indexing request rejected".
 - **If Google changes a code or a shape**, a table comes back empty or refused and the answer's `errors` says which;
   the code then needs mapping again from the page's own requests (DevTools, Network, `batchexecute`).
-- The public API covers search performance, URL Inspection and sitemaps; those are not repeated here.
+- **Performance and Sitemaps** (`gsc_performance`, `gsc_sitemaps`, 2026-12-27) were mapped by the recorder (docs/recorder.md):
+  a person's tour of Search Console was recorded (`recorded/2026-12-27-tour.trace.json`, values tokenized),
+  `scripts/trace-actions.mjs` grouped its requests by action and found where each value came from, and each request was
+  replayed on two properties. Performance: `nDAfwb` report 32 (dimension 1 date, 2 query, 3 page, 4 country, 6 search
+  type, 7 device: 1 desktop, 2 mobile, 3 tablet, matched to the Devices tab) and `OLiH4d` card 27; Sitemaps: `vyvePb`
+  lists, `CyYwI` submits (a plain request, no bot-check token, so it is sent, not clicked). The public API has the same
+  reports, but the owner wants the page's numbers, not the API's (CLAUDE.md rule 1).
+- URL Inspection alone is `gsc_request_indexing` without `start`.

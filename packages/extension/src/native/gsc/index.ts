@@ -284,3 +284,52 @@ export async function requestIndexing(c: NativeCall): Promise<Out> {
     default: return { text: `Still testing: Google's live test of the page has not finished in ${Math.round(timing.testWaitMs / 1000)} s. Call gsc_request_indexing again with the same url and start: true to wait for the result; it does not press again.\n${url}`, data: { ...data, requested: null } };
   }
 }
+
+/** The Performance report (Search results): one table by a dimension, and the daily chart. Two requests. Mapped from the
+ * recorder's trace of 2026-12-27 (docs/recorder.md), not from Google's public API, so it shows what the page shows. */
+export async function performance(c: NativeCall): Promise<Out> {
+  const i = inputOf(c);
+  const property = propertyOf(i);
+  const dimension = String(i.dimension || "query");
+  if (!P.PERF_DIMENSIONS[dimension]) throw new ToolError("dimension is one of " + Object.keys(P.PERF_DIMENSIONS).join(", "));
+  const days = i.days == null ? 28 : Number(i.days);
+  if (!Number.isInteger(days) || days < 1 || days > 480) throw new ToolError("days is a whole number from 1 to 480 (Search Console keeps about 16 months)");
+  const type = String(i.search_type || "web").toLowerCase();
+  if (!P.SEARCH_TYPES.includes(type)) throw new ToolError("search_type is one of " + P.SEARCH_TYPES.join(", "));
+  const limit = i.limit == null ? 1000 : Math.max(1, Math.min(5000, Number(i.limit) || 1000));
+  await onSite(c);
+  const { s, ask } = session(c);
+  const t = P.perfRequests.table(property, dimension, days, type), ch = P.perfRequests.chart(property, days, type);
+  const rows = P.perfRows(dimension, await ask(t[0], t[1], dimension + " table")).slice(0, limit);
+  const chart = P.perfChart(await ask(ch[0], ch[1], "chart"));
+  const sum = (k: string) => chart.reduce((a, p: any) => a + (typeof p[k] === "number" ? p[k] : 0), 0);
+  const totals = { clicks: sum("clicks"), impressions: sum("impressions") };
+  const pct = (x: unknown) => (typeof x === "number" ? (x * 100).toFixed(1) + "%" : "?");
+  const pos = (x: unknown) => (typeof x === "number" ? x.toFixed(1) : "?");
+  const text = `Performance (${type}, last ${days} days, by ${dimension}): ${n(totals.clicks)} clicks, ${n(totals.impressions)} impressions. ${rows.length} rows.` +
+    (rows.length ? "\n" + rows.slice(0, 10).map((r: any) => `${r.key ?? "?"}  ${n(r.clicks)} clicks  ${n(r.impressions)} impr  CTR ${pct(r.ctr)}  pos ${pos(r.position)}`).join("\n") + (rows.length > 10 ? `\n... ${rows.length - 10} more in the data` : "") : "") +
+    (s.errors.length ? "\nNot read: " + s.errors.join("; ") : "");
+  return { text, data: { property, dimension, days, search_type: type, totals, rows, chart, calls: s.calls, errors: s.errors } };
+}
+
+/** Sitemaps: the property's submitted sitemaps, and with submit (+ start: true) submitting one, as the page's SUBMIT
+ * button does (a plain request: unlike Request indexing it carries no bot-check token, trace of 2026-12-27). */
+export async function sitemaps(c: NativeCall): Promise<Out> {
+  const i = inputOf(c);
+  const property = propertyOf(i);
+  const submit = i.submit ? String(i.submit).trim() : "";
+  if (submit && (!/^https?:\/\/\S{3,2000}$/.test(submit) || !P.urlInProperty(property, submit))) throw new ToolError(`submit must be the sitemap's full address in the property ${property}, e.g. https://example.com/sitemap.xml`);
+  await onSite(c);
+  const { s, ask } = session(c);
+  const l = P.sitemapRequests.list(property);
+  const before = P.sitemapRows(await ask(l[0], l[1], "sitemaps"));
+  const lines = (rows: ReturnType<typeof P.sitemapRows>) => rows.map((r) => `${r.url}  ${r.status}, ${r.discovered_pages ?? "?"} pages, last read ${r.last_read ? r.last_read.slice(0, 10) : "never"}`).join("\n");
+  if (!submit) return { text: `${before.length} ${before.length === 1 ? "sitemap" : "sitemaps"}.` + (before.length ? "\n" + lines(before) : ""), data: { property, sitemaps: before, calls: s.calls, errors: s.errors } };
+  if (i.start !== true) return { text: `Check only: nothing was submitted. Call again with start: true to submit ${submit}.` + (before.some((r) => r.url === submit) ? " It is already in the list; submitting again asks Google to read it again." : ""), data: { property, sitemaps: before, submit, check_only: true } };
+  const sub = P.sitemapRequests.submit(property, submit);
+  const ok = await ask(sub[0], sub[1], "submit");
+  if (!Array.isArray(ok) || ok[0] !== 1) throw new ToolError(`Search Console did not take the sitemap${s.errors.length ? " (" + s.errors.join("; ") + ")" : ""}. Nothing was submitted.`);
+  await Tab.sleep(1200);
+  const after = P.sitemapRows(await ask(l[0], l[1], "sitemaps after"));
+  return { text: `Sitemap submitted: ${submit}. Google reads it over the next hours.\n` + lines(after), data: { property, submitted: submit, sitemaps: after, calls: s.calls, errors: s.errors } };
+}

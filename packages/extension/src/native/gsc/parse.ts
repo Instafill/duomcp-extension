@@ -202,3 +202,75 @@ export function urlInProperty(property: string, url: string): boolean {
   if (m) { const d = m[1].toLowerCase(); const h = u.hostname.toLowerCase(); return h === d || h.endsWith("." + d); }
   return url.startsWith(property) || url + "/" === property;
 }
+
+// ---- Performance and Sitemaps: mapped 2026-12-27 from the recorder's trace (docs/recorder.md,
+// packs/gsc/recorded/2026-12-27-tour.actions.md) and checked by replaying each request on two properties ----
+/** nDAfwb report 32 is the Performance table, OLiH4d card 27 its chart. Dimension codes, by replay: */
+export const PERF_DIMENSIONS: Record<string, number> = { date: 1, query: 2, page: 3, country: 4, search_type: 6, device: 7 };
+/** Device codes 1, 2, 3: matched to the Devices tab's rows (2026-12-27). */
+export const DEVICES: Record<number, string> = { 1: "desktop", 2: "mobile", 3: "tablet" };
+/** Search types the report answers for; Discover and Google News are other reports (refused). */
+export const SEARCH_TYPES = ["web", "image", "video", "news"];
+const METRICS: Record<number, string> = { 5: "clicks", 6: "impressions", 7: "ctr", 8: "position" };
+const perfQuery = (days: number, type: string) => [null, null, [[null, null, days]], [[6, [type.toUpperCase()]]], null, null, null, null, null, null, 1, null, null, 2, null, 1];
+export const perfRequests = {
+  table: (p: string, dimension: string, days: number, type: string) => ["nDAfwb", [p, 32, null, null, null, [[PERF_DIMENSIONS[dimension]], ...perfQuery(days, type).slice(1)]]] as const,
+  chart: (p: string, days: number, type: string) => ["OLiH4d", [p, 27, null, null, null, [[1], ...perfQuery(days, type).slice(1)], null, null, [null, 2]]] as const,
+};
+/** One metric cell: its code at [8], its value the other number in it (absent = 0). */
+const metricsOf = (cells: any[]): Record<string, number> => {
+  const o: Record<string, number> = { clicks: 0, impressions: 0, ctr: 0, position: 0 };
+  for (const m of cells || []) {
+    if (!Array.isArray(m) || !METRICS[m[8]]) continue;
+    const v = m.find((x: unknown, i: number) => i !== 8 && typeof x === "number");
+    o[METRICS[m[8]]] = typeof v === "number" ? v : 0;
+  }
+  return o;
+};
+/** The key of a Performance row: the date (ms at [6]), a query or page or search type (the first string), a country
+ * (ISO 3166 alpha-3, lower case, in the object at [17]) or a device (its code there). */
+function perfKey(dimension: string, cell: any[]): string | null {
+  if (!Array.isArray(cell)) return null;
+  if (dimension === "date") return typeof cell[6] === "number" ? day(cell[6]) : null;
+  const obj = cell.find((x) => x && typeof x === "object" && !Array.isArray(x));
+  const inner = obj ? (Object.values(obj)[0] as any[]) : null;
+  if (dimension === "country") return inner && typeof inner[0] === "string" ? inner[0] : null;
+  if (dimension === "device") return inner && typeof inner[1] === "number" ? DEVICES[inner[1]] || "device " + inner[1] : null;
+  const s = cell.find((x) => typeof x === "string");
+  return dimension === "search_type" && s ? s.toLowerCase() : s ?? null;
+}
+export function perfRows(dimension: string, answer: any): ({ key: string | null } & Record<string, number | string | null>)[] {
+  return ((answer && answer[1] && answer[1][0]) || []).map((row: any) => {
+    const r = (row && row[0]) || [];
+    return { key: perfKey(dimension, r[0]), ...metricsOf(r.slice(1)) };
+  });
+}
+/** The chart: per day [ms, [clicks, impressions, ctr, position]]; "NaN" for a day without data. */
+export const perfChart = (answer: any): { date: string; clicks: number | null; impressions: number | null; ctr: number | null; position: number | null }[] =>
+  ((answer && answer[1] && answer[1][0]) || []).map((p: any) => {
+    const v = (Array.isArray(p[1]) ? p[1] : []).map((x: unknown) => (typeof x === "number" ? x : null));
+    return { date: day(p[0]), clicks: v[0] ?? null, impressions: v[1] ?? null, ctr: v[2] ?? null, position: v[3] ?? null };
+  });
+
+/** Sitemaps: vyvePb [property, property] lists them; CyYwI [property, sitemap URL] submits one (answer [1]). */
+export const sitemapRequests = {
+  list: (p: string) => ["vyvePb", [p, p]] as const,
+  submit: (p: string, url: string) => ["CyYwI", [p, url]] as const,
+};
+/** A sitemap row: [url, type, submitted ms, last read ms, [[content type, count]], errors, warnings, , status]. Status 1
+ * was "Success" on the page; other codes are reported as codes. Content type 1 = web pages (the page's "Discovered pages"). */
+export function sitemapRows(answer: any): { url: string; submitted: string | null; last_read: string | null; discovered_pages: number | null; errors: number | null; warnings: number | null; status: string }[] {
+  return ((answer && answer[0]) || []).filter((r: any) => Array.isArray(r) && typeof r[0] === "string").map((r: any) => {
+    const counts: any[] = Array.isArray(r[4]) ? r[4] : [];
+    const pages = counts.find((c) => Array.isArray(c) && c[0] === 1);
+    return {
+      url: r[0],
+      submitted: typeof r[2] === "number" ? new Date(r[2]).toISOString() : null,
+      last_read: typeof r[3] === "number" ? new Date(r[3]).toISOString() : null,
+      discovered_pages: pages && typeof pages[1] === "number" ? pages[1] : null,
+      errors: typeof r[5] === "number" ? r[5] : null,
+      warnings: typeof r[6] === "number" ? r[6] : null,
+      status: r[8] === 1 ? "success" : "code " + r[8],
+    };
+  });
+}
