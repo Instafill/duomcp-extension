@@ -13,6 +13,7 @@ import * as Packs from "./packs";
 import * as Tab from "./tab";
 import { request } from "./conn";
 import { Tokens, traceEvent } from "./recsan";
+import { timesOf } from "./record-times";
 import { ToolError } from "./errors";
 
 const MAX_EVENTS = 3000;
@@ -118,6 +119,7 @@ export async function onEvent(ev: any, sender: chrome.runtime.MessageSender): Pr
   const base = { i: rec.events.length, ms: Date.now() - rec.started, tab };
   const out = traceEvent(ev, T, pack.domains);
   if (!out) return;
+  timesOf(ev, out, base, rec.started);
   const e = { ...base, ...out };
   rec.bytes += JSON.stringify(e).length;
   rec.events.push(e);
@@ -169,3 +171,4 @@ export async function command(acct: Cfg.Account, args: Record<string, unknown>):
   const s = await status();
   return { text: s.recording ? `Recording ${s.site}: ${s.events} events in ${s.minutes} min.` : "Not recording.", data: s };
 }
+

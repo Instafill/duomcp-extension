@@ -125,3 +125,23 @@ test('layout boxes keep their place and UI labels; rows, row cells and a clicked
   assert.deepEqual(click.at, { x: 51, y: 120 });
   assert.ok(!JSON.stringify([page, click]).includes('Jane'), 'no name survives');
 });
+
+// The detection algorithm, chosen on a recorded session with an answer key (docs/recorded/compare/README.md): actions
+// are user events the page answered; a request belongs to the action before it STARTED; a field's click, typing and
+// Enter are one action; a control named by an icon is named by the page it opened.
+const cmpPath = fileURLToPath(new URL('../../../docs/recorded/compare/2026-12-28-gsc-session.trace.json', import.meta.url));
+test('the analyzer on the scored session: every real action, no noise, every request on its action', { skip: !fs.existsSync(cmpPath) }, async () => {
+  const { analyze } = await import('../../../internal/web/static/trace-analyze.mjs');
+  const trace = JSON.parse(fs.readFileSync(cmpPath, 'utf8'));
+  const r = analyze(trace);
+  assert.equal(r.summary.method, 'ui effect + start time');
+  const acts = r.actions.filter((a) => a.i >= 0);
+  assert.deepEqual(acts.map((a) => a.i), [1, 7, 12, 18, 23, 30, 31, 37, 41, 54, 57]);
+  assert.deepEqual(r.ignored.map((x) => x.i), [16, 50, 51, 52, 53, 59], 'clicks the page did not answer');
+  const owner = (net) => acts.find((a) => a.requests.some((q) => q.i === net)).i;
+  assert.equal(owner(60), 57, 'the 28-day data started after "28 days" and arrived after the next click: it is still the 28-day click\'s');
+  assert.equal(owner(34), 31, 'the sitemap write is on SUBMIT');
+  assert.deepEqual(r.summary.writes, ['CyYwI']);
+  assert.match(acts.find((a) => a.i === 41).what, /^typed <URL#\d+> into ".*", Enter$/);
+  assert.match(acts.find((a) => a.i === 54).what, /^open "search analytics"$/, 'a late tab title does not name the page');
+});

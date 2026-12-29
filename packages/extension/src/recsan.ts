@@ -185,7 +185,7 @@ export function batchAnswer(text: string, t: Tokens): { rpc: string; answer?: un
 }
 
 /** What the page scripts send (raw, inside this browser only) -> the event kept in the trace. */
-export interface RawNet { url: string; method: string; reqType?: string; headers?: string[]; body?: string; status?: number; resType?: string; resText?: string; ms?: number; via: "fetch" | "xhr" | "timing" }
+export interface RawNet { url: string; method: string; reqType?: string; headers?: string[]; t0e?: number; t1e?: number; body?: string; status?: number; resType?: string; resText?: string; ms?: number; via: "fetch" | "xhr" | "timing" }
 export function netEvent(r: RawNet, t: Tokens): Record<string, unknown> {
   const ev: Record<string, unknown> = { method: r.method, url: address(r.url, t), status: r.status ?? null, ms: r.ms ?? null, via: r.via };
   // the names of the headers the page set (an XSRF header tells the synthesis step how the site must be called)
@@ -262,7 +262,7 @@ export function traceEvent(ev: any, T: Tokens, domains: string[]): Record<string
       let host = "";
       try { host = new URL(raw.url).hostname; } catch { return null; }
       if (!domains.includes(host)) return null; // the site's own requests only (not analytics, not other sites)
-      return { t: "net", ...netEvent(raw, T) };
+      return { t: "net", ...netEvent(raw, T), t0e: typeof raw.t0e === "number" ? raw.t0e : undefined, t1e: typeof raw.t1e === "number" ? raw.t1e : undefined };
     }
     case "click": {
       const el = element(ev.el, T);

@@ -9,6 +9,8 @@
   const MAX = 2_000_000;
   const on = () => document.documentElement.getAttribute("data-duo-rec") !== "off";
   const hooked = new Map<string, number>(); // address -> when a hook last reported it
+  // a request's start and end in epoch ms: which action caused it is judged by when it STARTED (docs/recorder.md)
+  const at = (t: number) => Math.round(performance.timeOrigin + t);
   const send = (d: Record<string, unknown>) => { if (d.via !== "timing") { try { hooked.set(new URL(String(d.url), location.href).href, performance.now()); } catch { /* not an address */ } } if (on()) document.dispatchEvent(new CustomEvent("duo-rec-net", { detail: JSON.stringify(d) })); };
   const skip = (u: string) => /\.(png|jpe?g|gif|webp|svg|woff2?|css|js)(\?|$)/i.test(u) || /\/(log|gen_204|csp|jserror|g\/collect)\b/.test(u);
   const bodyText = (b: unknown): string | undefined => {
@@ -41,8 +43,8 @@
       let copy: Response | null = null;
       try { copy = media ? null : res.clone(); } catch { copy = null; }
       Promise.all([bodyP, copy ? copy.text().catch(() => undefined) : Promise.resolve(undefined)]).then(([body, txt]) =>
-        send({ via: "fetch", url, method, reqType, headers: names, body, status: res.status, resType, resText: txt == null ? undefined : txt.slice(0, MAX), ms: Math.round(performance.now() - t0) }));
-    }, async () => send({ via: "fetch", url, method, reqType, headers: names, body: await bodyP, status: 0, ms: Math.round(performance.now() - t0) }));
+        send({ via: "fetch", url, method, reqType, headers: names, body, status: res.status, resType, resText: txt == null ? undefined : txt.slice(0, MAX), ms: Math.round(performance.now() - t0), t0e: at(t0), t1e: at(performance.now()) }));
+    }, async () => send({ via: "fetch", url, method, reqType, headers: names, body: await bodyP, status: 0, ms: Math.round(performance.now() - t0), t0e: at(t0), t1e: at(performance.now()) }));
     return p;
   };
 
@@ -56,7 +58,7 @@
         setTimeout(() => {
           const h = hooked.get(e.name);
           if (h != null && h >= e.startTime) return;
-          send({ via: "timing", url: e.name, method: e.initiatorType === "beacon" ? "POST" : "?", status: (e as any).responseStatus || null, ms: Math.round(e.duration) });
+          send({ via: "timing", url: e.name, method: e.initiatorType === "beacon" ? "POST" : "?", status: (e as any).responseStatus || null, ms: Math.round(e.duration), t0e: at(e.startTime), t1e: at(e.responseEnd || e.startTime + e.duration) });
         }, 2000);
       }
     }).observe({ type: "resource", buffered: false });
@@ -74,7 +76,7 @@
       this.addEventListener("loadend", () => {
         let resText: string | undefined;
         try { resText = this.responseType === "" || this.responseType === "text" ? String(this.responseText || "").slice(0, MAX) : this.responseType === "json" ? JSON.stringify(this.response).slice(0, MAX) : undefined; } catch { resText = undefined; }
-        send({ via: "xhr", ...d, status: this.status, resType: this.getResponseHeader("content-type") || "", resText, ms: Math.round(performance.now() - t0) });
+        send({ via: "xhr", ...d, status: this.status, resType: this.getResponseHeader("content-type") || "", resText, ms: Math.round(performance.now() - t0), t0e: at(t0), t1e: at(performance.now()) });
       });
     }
     return sendX.apply(this, arguments as any);

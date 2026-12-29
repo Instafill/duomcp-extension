@@ -9,7 +9,7 @@
   w.__duoRec = true;
   document.documentElement.setAttribute("data-duo-rec", "on");
   let stopped = false;
-  const post = (ev: Record<string, unknown>) => { if (!stopped) chrome.runtime.sendMessage({ op: "rec", ev }).catch(() => undefined); };
+  const post = (ev: Record<string, unknown>) => { if (!stopped) chrome.runtime.sendMessage({ op: "rec", ev: { ts: Date.now(), ...ev } }).catch(() => undefined); };
 
   const shown = (e: Element) => (e as HTMLElement).getClientRects().length > 0 && getComputedStyle(e as HTMLElement).visibility !== "hidden";
   const txt = (e: Element | null) => (e ? ((e as HTMLElement).innerText || e.textContent || "").replace(/\s+/g, " ").trim() : "");
@@ -21,6 +21,14 @@
   // a password, card or one-time-code field, or any field inside an element marked so (as Claude in Chrome's recorder does)
   const secretField = (e: Element) => (e instanceof HTMLInputElement && (e.type === "password" || e.type === "hidden")) || !!e.closest('[autocomplete*="cc-"],[autocomplete~="one-time-code"],[autocomplete~="current-password"],[autocomplete~="new-password"],[type=password]');
 
+  /** A control's words without its icon: Material icons are ligature words ("trending_up") inside the control, which
+   * named Search Console's menu links "trending_up" instead of "Performance" (2026-12-28). */
+  const ICON_WORD = /^[a-z]+(_[a-z]+)+$|^(search|close|menu|check|add|edit|delete|done|info|help|home|settings|link)$/;
+  function nameLine(e: Element): string {
+    const icons = new Set([...e.querySelectorAll('[class*="icon" i],i,mat-icon,[aria-hidden="true"]')].map((x) => (x.textContent || "").trim()).filter(Boolean));
+    const lines = ((e as HTMLElement).innerText || e.textContent || "").split("\n").map((t) => t.trim()).filter(Boolean);
+    return lines.find((l) => !icons.has(l) && !ICON_WORD.test(l)) || lines[0] || "";
+  }
   /** A selector the synthesis step can start from: an attribute that names the control, else a short tag path. */
   function selectorOf(e: Element): string {
     const esc = (s: string) => s.replace(/["\\]/g, "\\$&");
@@ -42,7 +50,7 @@
     return {
       tag: e.tagName.toLowerCase(), role: e.getAttribute("role") || undefined, type: h.type || undefined,
       label: e.getAttribute("aria-label") || (e.getAttribute("aria-labelledby") ? txt(document.getElementById(e.getAttribute("aria-labelledby")!.split(" ")[0])) : "") || (e.id ? txt(document.querySelector(`label[for="${CSS.escape(e.id)}"]`)) : "") || undefined,
-      text: secret || e instanceof HTMLInputElement || e instanceof HTMLTextAreaElement ? undefined : firstLine(e).slice(0, 120) || undefined,
+      text: secret || e instanceof HTMLInputElement || e instanceof HTMLTextAreaElement ? undefined : nameLine(e).slice(0, 120) || undefined,
       name: h.name || undefined, placeholder: h.placeholder || undefined,
       href: e instanceof HTMLAnchorElement ? e.href : undefined,
       id: e.id || undefined, testid: e.getAttribute("data-testid") || undefined, jsname: e.getAttribute("jsname") || undefined,
