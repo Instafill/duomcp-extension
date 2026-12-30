@@ -344,16 +344,18 @@ export async function images(c: NativeCall): Promise<{ text: string; data: unkno
   const note = missing.length ? ` (no picture ${missing.join(", ")}: an upscale has only 0)` : "";
 
   if (size === "full") {
-    const out: { n: number; type: string; bytes: number; sha256: string; url: string; headers: Record<string, string> }[] = [];
+    const ext = (t: string) => (t.includes("jpeg") ? "jpg" : t.includes("webp") ? "webp" : "png");
+    const hs = (h: Record<string, string>) => Object.keys(h).sort().map((k) => ` -H '${k}: ${h[k]}'`).join("");
+    const out: { n: number; type: string; bytes: number; sha256: string; url: string; headers: Record<string, string>; command: string }[] = [];
     for (const g of got) {
       c.progress(`handing over picture ${g.n} (${Math.round(g.blob.size / 1024)} KB)`);
       const type = g.blob.type || "image/png";
       const f = await putFile(g.blob, type);
-      out.push({ n: g.n, type, bytes: g.blob.size, sha256: await sha256(g.blob), url: f.url, headers: f.headers });
+      // in the data too: some apps (Claude Code) show the model only an answer's data, not its text
+      const command = `curl -sf -o ${id.slice(0, 8)}_${g.n}.${ext(type)}${hs(f.headers)} '${f.url}'`;
+      out.push({ n: g.n, type, bytes: g.blob.size, sha256: await sha256(g.blob), url: f.url, headers: f.headers, command });
     }
-    const ext = (t: string) => (t.includes("jpeg") ? "jpg" : t.includes("webp") ? "webp" : "png");
-    const hs = (h: Record<string, string>) => Object.keys(h).sort().map((k) => ` -H '${k}: ${h[k]}'`).join("");
-    const lines = out.map((o) => `curl -sf -o ${id.slice(0, 8)}_${o.n}.${ext(o.type)}${hs(o.headers)} '${o.url}'   # ${o.bytes} bytes, sha256 ${o.sha256}`);
+    const lines = out.map((o) => `${o.command}   # ${o.bytes} bytes, sha256 ${o.sha256}`);
     return {
       text: `Full-size pictures of ${id}${note}, the files as Midjourney made them (no recompression). Each is stored encrypted with its own key: run the command as it is within 15 minutes (the headers carry the key; the link alone reads nothing). Call again for fresh links.\n` + lines.join("\n"),
       data: { job: id, size: "full", images: out },
@@ -365,7 +367,7 @@ export async function images(c: NativeCall): Promise<{ text: string; data: unkno
   const shown: { n?: number; ns?: number[]; w: number; h: number; bytes: number }[] = [];
   if (i.sheet === true && got.length > 1) {
     c.progress("making the contact sheet");
-    const sh = await sheet(got, Math.round(maxPx / 2));
+    const sh = await sheet(got, Math.floor((maxPx - 8) / 2));
     const f = await putFile(sh.blob, "image/jpeg");
     files.push(f.file);
     shown.push({ ns: got.map((g) => g.n), w: sh.w, h: sh.h, bytes: sh.blob.size });
