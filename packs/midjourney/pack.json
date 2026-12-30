@@ -2,7 +2,7 @@
   "id": "midjourney",
   "name": "Midjourney",
   "optIn": true,
-  "version": "1.3.0",
+  "version": "1.3.1",
   "minInterpreter": "1",
   "domains": [
     "www.midjourney.com"
@@ -425,7 +425,7 @@
     {
       "id": "mj_images",
       "kind": "read",
-      "description": "Get a job's pictures yourself: the browser fetches them from Midjourney (whose links refuse servers). size \"preview\" (default) answers smaller JPEG copies as images in this answer, so you can look at them and judge them: each picture's long side at most max_px (default 1024), or with sheet: true one 2x2 sheet of the four, numbered 0-3 (max_px is then the sheet's size). size \"full\" answers the untouched originals (PNG, full resolution, no recompression) as download links kept one hour, with each file's size and SHA-256 and one curl command per picture (a large picture comes in parts that one curl joins in order). Call mj_job first until the job is ready.",
+      "description": "Get a job's pictures yourself: the browser fetches them from Midjourney (whose links refuse servers). size \"preview\" (default) answers smaller JPEG copies as images in this answer, so you can look at them and judge them: each picture's long side at most max_px (default 1024), or with sheet: true one 2x2 sheet of the four, numbered 0-3 (max_px is then the sheet's size). size \"full\" answers the untouched originals (PNG, full resolution, no recompression) each with its size, SHA-256 and a ready curl command that downloads it (run it as it is within 15 minutes: the file is stored encrypted and the command's headers carry its key). Call mj_job first until the job is ready.",
       "input": {
         "type": "object",
         "properties": {

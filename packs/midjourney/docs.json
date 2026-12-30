@@ -84,7 +84,7 @@
     },
     "mj_images": {
       "title": "See the pictures",
-      "summary": "Midjourney's picture links refuse servers, so your browser fetches a job's pictures and hands them to your app: as smaller copies shown right in the answer, so the AI can look at them and judge them (or as one numbered sheet of all four), or as the untouched full-size files, with download links kept for one hour.",
+      "summary": "Midjourney's picture links refuse servers, so your browser fetches a job's pictures and hands them to your app: as smaller copies shown right in the answer, so the AI can look at them and judge them (or as one numbered sheet of all four), or as the untouched full-size files, to download within 15 minutes. On the way each file is stored encrypted with a key of its own, under your account only, and deleted afterwards.",
       "marks": [
         "The picture the browser fetches",
         "Download: the full-size file is this same file"

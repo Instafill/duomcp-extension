@@ -344,35 +344,37 @@ export async function images(c: NativeCall): Promise<{ text: string; data: unkno
   const note = missing.length ? ` (no picture ${missing.join(", ")}: an upscale has only 0)` : "";
 
   if (size === "full") {
-    const out: { n: number; type: string; bytes: number; sha256: string; url: string }[] = [];
+    const out: { n: number; type: string; bytes: number; sha256: string; url: string; headers: Record<string, string> }[] = [];
     for (const g of got) {
       c.progress(`handing over picture ${g.n} (${Math.round(g.blob.size / 1024)} KB)`);
       const type = g.blob.type || "image/png";
-      out.push({ n: g.n, type, bytes: g.blob.size, sha256: await sha256(g.blob), url: (await putFile(g.blob, type)).url });
+      const f = await putFile(g.blob, type);
+      out.push({ n: g.n, type, bytes: g.blob.size, sha256: await sha256(g.blob), url: f.url, headers: f.headers });
     }
     const ext = (t: string) => (t.includes("jpeg") ? "jpg" : t.includes("webp") ? "webp" : "png");
-    const lines = out.map((o) => `curl -sf -o ${id.slice(0, 8)}_${o.n}.${ext(o.type)} '${o.url}'   # ${o.bytes} bytes, sha256 ${o.sha256}`);
+    const hs = (h: Record<string, string>) => Object.keys(h).sort().map((k) => ` -H '${k}: ${h[k]}'`).join("");
+    const lines = out.map((o) => `curl -sf -o ${id.slice(0, 8)}_${o.n}.${ext(o.type)}${hs(o.headers)} '${o.url}'   # ${o.bytes} bytes, sha256 ${o.sha256}`);
     return {
-      text: `Full-size pictures of ${id}${note}, the files as Midjourney made them (no recompression). Download within one hour:\n` + lines.join("\n"),
+      text: `Full-size pictures of ${id}${note}, the files as Midjourney made them (no recompression). Each is stored encrypted with its own key: run the command as it is within 15 minutes (the headers carry the key; the link alone reads nothing). Call again for fresh links.\n` + lines.join("\n"),
       data: { job: id, size: "full", images: out },
     };
   }
 
   const maxPx = Math.max(256, Math.min(2048, Number(i.max_px || 1024) | 0));
   const files: string[] = [];
-  const shown: { n?: number; ns?: number[]; w: number; h: number; bytes: number; url: string }[] = [];
+  const shown: { n?: number; ns?: number[]; w: number; h: number; bytes: number }[] = [];
   if (i.sheet === true && got.length > 1) {
     c.progress("making the contact sheet");
     const sh = await sheet(got, Math.round(maxPx / 2));
     const f = await putFile(sh.blob, "image/jpeg");
     files.push(f.file);
-    shown.push({ ns: got.map((g) => g.n), w: sh.w, h: sh.h, bytes: sh.blob.size, url: f.url });
+    shown.push({ ns: got.map((g) => g.n), w: sh.w, h: sh.h, bytes: sh.blob.size });
   } else {
     for (const g of got) {
       const p = await shrink(g.blob, maxPx);
       const f = await putFile(p.blob, "image/jpeg");
       files.push(f.file);
-      shown.push({ n: g.n, w: p.w, h: p.h, bytes: p.blob.size, url: f.url });
+      shown.push({ n: g.n, w: p.w, h: p.h, bytes: p.blob.size });
     }
   }
   const what = shown.length === 1 && shown[0].ns ? `one sheet of pictures ${shown[0].ns.join(", ")} (numbered in their corners)` : `picture${shown.length > 1 ? "s" : ""} ${shown.map((s) => s.n).join(", ")}, in that order`;
