@@ -25,7 +25,7 @@ fs.cpSync(path.join(here, 'icons'), path.join(dist, 'icons'), { recursive: true 
 fs.writeFileSync(path.join(dist, 'manifest.json'), JSON.stringify(manifest, null, 2));
 
 // pure modules for the tests
-await esbuild.build({ ...common, entryPoints: { pure: 'src/pure.ts', conn: 'src/conn.ts', follow: 'src/follow.ts', files: 'src/files.ts', config: 'src/config.ts', mjjudge: 'src/native/midjourney/judge.ts', gscparse: 'src/native/gsc/parse.ts', recsan: 'src/recsan.ts' }, format: 'esm', platform: 'node', outdir: path.join(here, '.test-build'), absWorkingDir: here });
+await esbuild.build({ ...common, entryPoints: { pure: 'src/pure.ts', conn: 'src/conn.ts', follow: 'src/follow.ts', files: 'src/files.ts', config: 'src/config.ts', mjjudge: 'src/native/midjourney/judge.ts', mjpage: 'src/native/midjourney/page.ts', gscparse: 'src/native/gsc/parse.ts', recsan: 'src/recsan.ts' }, format: 'esm', platform: 'node', outdir: path.join(here, '.test-build'), absWorkingDir: here });
 // the recorder stand-in for a browser without the extension (scripts/rec-standalone.ts): not part of the extension
 const devOut = path.join(here, 'dist-dev');
 fs.mkdirSync(devOut, { recursive: true });

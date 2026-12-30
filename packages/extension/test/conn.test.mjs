@@ -108,6 +108,41 @@ test('files: a downloaded photo is fetched with the device token and handed over
   await assert.rejects(Files.fetchFile({ file: 'gone' }), /could not be fetched \(404/);
 });
 
+test('files: a bucket link is read without the token; a picture handed back goes to the bucket (no token) or to the server (token)', async () => {
+  Object.assign(store, { base: 'http://localhost:8787', token: 'tok789' });
+  const orig = globalThis.fetch;
+  const seen = [];
+  const R2 = 'https://acct.r2.cloudflarestorage.com/duomcp-files/';
+  let mode = 'bucket';
+  globalThis.fetch = async (url, init = {}) => {
+    seen.push({ url: String(url), method: init.method || 'GET', auth: init.headers && init.headers.authorization, body: init.body });
+    if (String(url).startsWith(R2 + 'in/')) return new Response(new Uint8Array([1, 2, 3]), { status: 200, headers: { 'content-type': 'image/png' } });
+    if (String(url).endsWith('/ext/file/new')) {
+      const b = JSON.parse(init.body);
+      assert.deepEqual(b, { type: 'image/jpeg', size: 4 });
+      return new Response(JSON.stringify(mode === 'bucket'
+        ? { file: 'f_out1', put: R2 + 'out/f_out1?X-Amz-Signature=s', auth: false, url: R2 + 'out/f_out1?X-Amz-Signature=g' }
+        : { file: 'f_out2', put: 'http://localhost:8787/ext/file/f_out2', auth: true, url: 'http://localhost:8787/files/f_out2' }), { status: 200 });
+    }
+    if (init.method === 'PUT') return new Response('{}', { status: 200 });
+    return new Response('{}', { status: 404 });
+  };
+  try {
+    const f = await Files.fetchFile({ file: 'f_in1', name: 'm.png', url: R2 + 'in/f_in1?X-Amz-Signature=x' });
+    assert.equal(f.b64, Buffer.from([1, 2, 3]).toString('base64'));
+    assert.equal(seen[0].auth, undefined); // the device token never goes to the bucket
+    const blob = new Blob([new Uint8Array([9, 9, 9, 9])], { type: 'image/jpeg' });
+    seen.length = 0;
+    assert.deepEqual(await Files.putFile(blob, 'image/jpeg'), { file: 'f_out1', url: R2 + 'out/f_out1?X-Amz-Signature=g' });
+    assert.equal(seen[1].method, 'PUT'); assert.match(seen[1].url, /\/out\/f_out1\?/); assert.equal(seen[1].auth, undefined);
+    mode = 'server'; seen.length = 0;
+    assert.deepEqual(await Files.putFile(blob, 'image/jpeg'), { file: 'f_out2', url: 'http://localhost:8787/files/f_out2' });
+    assert.equal(seen[1].url, 'http://localhost:8787/ext/file/f_out2'); assert.equal(seen[1].auth, 'Bearer tok789');
+  } finally {
+    globalThis.fetch = orig;
+  }
+});
+
 test('poll loop: after calls poll again at once; after an empty answer wait retryAfterMs (clamped 1-60 s, default 3 s)', async () => {
   assert.equal(Conn.pollWait(3000), 3000); assert.equal(Conn.pollWait(undefined), 3000); assert.equal(Conn.pollWait('x'), 3000);
   assert.equal(Conn.pollWait(10), 1000); assert.equal(Conn.pollWait(60000), 60000); assert.equal(Conn.pollWait(120000), 60000);

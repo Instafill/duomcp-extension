@@ -12,11 +12,13 @@ import type { NativeCall } from "../index";
 import * as Tab from "../../tab";
 import * as Pacer from "../../pacer";
 import { ToolError } from "../../errors";
-import { pageInfo, pageRecent, pageSubmit, pageReady, pageFolder, pageAddToFolder } from "./page";
+import { pageInfo, pageRecent, pageSubmit, pageReady, pageFolder, pageAddToFolder, pageUpload } from "./page";
+import { fetchFile, putFile, sha256, type FileRef } from "../../files";
 import { judgeAnswers, crossCheck, type Job } from "./judge";
 export { judgeAnswers };
 
 export const MAX_SUBMITS = 150; // jobs sent per day (local time), all tools together
+export const MAX_UPLOADS = 100; // pictures uploaded to Midjourney per day (mj_upload)
 const HOME = "https://www.midjourney.com/imagine";
 import { UUID } from "./judge";
 const cdn = (job: string, n: number) => `https://cdn.midjourney.com/${job}/0_${n}.png`;
@@ -253,12 +255,7 @@ export async function save(c: NativeCall): Promise<{ text: string; data: unknown
   const indexes: number[] = Array.isArray(i.indexes) && i.indexes.length ? i.indexes.map((n: any) => Math.max(0, Math.min(3, Number(n) | 0))) : [0, 1, 2, 3];
   const saved: { n: number; bytes: number; status: number }[] = [];
   for (const n of indexes) {
-    let blob: Blob | null = null;
-    for (let t = 0; t < 24 && !blob; t++) { // a later version may still be rendering: up to 2 minutes each
-      const img = await fetch(cdn(id, n)).catch(() => null);
-      const b = img && img.ok ? await img.blob() : null;
-      if (b && b.size > 100000) blob = b; else await sleep(5000);
-    }
+    const blob = await picture(id, n);
     if (!blob) throw new ToolError(`picture ${n} of ${id} could not be fetched` + (saved.length ? ` (saved before it: ${saved.map((s) => s.n).join(", ")})` : ""));
     c.progress(`uploading picture ${n} (${Math.round(blob.size / 1024)} KB)`);
     const up = await fetch(tpl.replace("{n}", String(n)), { method: "POST", headers: { "Content-Type": blob.type || "image/png" }, body: blob }).catch((e) => ({ ok: false, status: 0, e }) as any);
@@ -266,4 +263,154 @@ export async function save(c: NativeCall): Promise<{ text: string; data: unknown
     saved.push({ n, bytes: blob.size, status: up.status });
   }
   return { text: `Uploaded ${saved.length} picture(s) of ${id}.`, data: { job: id, saved } };
+}
+
+/** One of a job's full-size pictures from Midjourney's picture server, which answers this worker (not servers). A later
+ * version may still be rendering: up to 2 minutes each. null when it never came. */
+async function picture(id: string, n: number): Promise<Blob | null> {
+  for (let t = 0; t < 24; t++) {
+    const img = await fetch(cdn(id, n)).catch(() => null);
+    const b = img && img.ok ? await img.blob() : null;
+    if (b && b.size > 100000) return b;
+    await sleep(5000);
+  }
+  return null;
+}
+
+const indexesOf = (i: Input): number[] => {
+  const a: number[] = Array.isArray(i.indexes) && i.indexes.length ? i.indexes.map((n: any) => Math.max(0, Math.min(3, Number(n) | 0))) : [0, 1, 2, 3];
+  return [...new Set(a)];
+};
+
+/** A smaller JPEG copy: the long side at most maxPx (never enlarged). */
+async function shrink(b: Blob, maxPx: number): Promise<{ blob: Blob; w: number; h: number }> {
+  const bmp = await createImageBitmap(b);
+  const k = Math.min(1, maxPx / Math.max(bmp.width, bmp.height));
+  const w = Math.max(1, Math.round(bmp.width * k)), h = Math.max(1, Math.round(bmp.height * k));
+  const cv = new OffscreenCanvas(w, h);
+  const g = cv.getContext("2d")!;
+  g.imageSmoothingQuality = "high";
+  g.drawImage(bmp, 0, 0, w, h);
+  bmp.close();
+  return { blob: await cv.convertToBlob({ type: "image/jpeg", quality: 0.85 }), w, h };
+}
+
+/** Up to four pictures side by side, two by two, each cell at most cell px on its long side, numbered as Midjourney numbers them. */
+async function sheet(items: { n: number; blob: Blob }[], cell: number): Promise<{ blob: Blob; w: number; h: number }> {
+  const bmps = await Promise.all(items.map((x) => createImageBitmap(x.blob)));
+  const k = Math.min(1, cell / Math.max(...bmps.map((b) => Math.max(b.width, b.height))));
+  const cw = Math.round(Math.max(...bmps.map((b) => b.width)) * k), ch = Math.round(Math.max(...bmps.map((b) => b.height)) * k);
+  const cols = items.length > 1 ? 2 : 1, rows = Math.ceil(items.length / cols), gap = 8;
+  const cv = new OffscreenCanvas(cols * cw + (cols - 1) * gap, rows * ch + (rows - 1) * gap);
+  const g = cv.getContext("2d")!;
+  g.fillStyle = "#ffffff";
+  g.fillRect(0, 0, cv.width, cv.height);
+  g.imageSmoothingQuality = "high";
+  bmps.forEach((b, i) => {
+    const x = (i % cols) * (cw + gap), y = Math.floor(i / cols) * (ch + gap);
+    g.drawImage(b, x, y, Math.round(b.width * k), Math.round(b.height * k));
+    const label = String(items[i].n), fs = Math.max(16, Math.round(cw / 16));
+    g.font = `bold ${fs}px sans-serif`;
+    g.fillStyle = "rgba(0,0,0,0.65)";
+    g.fillRect(x, y, fs * 1.6, fs * 1.5);
+    g.fillStyle = "#ffffff";
+    g.fillText(label, x + fs * 0.45, y + fs * 1.1);
+    b.close();
+  });
+  return { blob: await cv.convertToBlob({ type: "image/jpeg", quality: 0.85 }), w: cv.width, h: cv.height };
+}
+
+/** mj_images: a job's pictures for the agent itself. "preview" (default): smaller JPEG copies, which the server puts
+ * into the MCP answer as images the calling model sees (or one numbered 2x2 sheet). "full": the untouched originals,
+ * handed to Duo MCP (its bucket), as download links (one hour) with each file's SHA-256. */
+export async function images(c: NativeCall): Promise<{ text: string; data: unknown; images?: string[] }> {
+  const i = inputOf(c);
+  const id = String(i.job || "");
+  if (!UUID.test(id)) throw new ToolError("job must be a Midjourney job id (36 characters)");
+  const size = String(i.size || "preview");
+  if (size !== "preview" && size !== "full") throw new ToolError('size must be "preview" or "full"');
+  const indexes = indexesOf(i);
+  const got: { n: number; blob: Blob }[] = [];
+  for (const n of indexes) {
+    c.progress(`fetching picture ${n} of ${id.slice(0, 8)}`);
+    const b = await picture(id, n);
+    if (!b) {
+      if (n > 0 && got.length) break; // an upscale has picture 0 only
+      throw new ToolError(`picture ${n} of ${id} is not on Midjourney's picture server (not ready yet? call mj_job first)`);
+    }
+    got.push({ n, blob: b });
+  }
+  const missing = indexes.filter((n) => !got.some((g) => g.n === n));
+  const note = missing.length ? ` (no picture ${missing.join(", ")}: an upscale has only 0)` : "";
+
+  if (size === "full") {
+    const out: { n: number; type: string; bytes: number; sha256: string; url: string }[] = [];
+    for (const g of got) {
+      c.progress(`handing over picture ${g.n} (${Math.round(g.blob.size / 1024)} KB)`);
+      const type = g.blob.type || "image/png";
+      out.push({ n: g.n, type, bytes: g.blob.size, sha256: await sha256(g.blob), url: (await putFile(g.blob, type)).url });
+    }
+    const ext = (t: string) => (t.includes("jpeg") ? "jpg" : t.includes("webp") ? "webp" : "png");
+    const lines = out.map((o) => `curl -sf -o ${id.slice(0, 8)}_${o.n}.${ext(o.type)} '${o.url}'   # ${o.bytes} bytes, sha256 ${o.sha256}`);
+    return {
+      text: `Full-size pictures of ${id}${note}, the files as Midjourney made them (no recompression). Download within one hour:\n` + lines.join("\n"),
+      data: { job: id, size: "full", images: out },
+    };
+  }
+
+  const maxPx = Math.max(256, Math.min(2048, Number(i.max_px || 1024) | 0));
+  const files: string[] = [];
+  const shown: { n?: number; ns?: number[]; w: number; h: number; bytes: number; url: string }[] = [];
+  if (i.sheet === true && got.length > 1) {
+    c.progress("making the contact sheet");
+    const sh = await sheet(got, Math.round(maxPx / 2));
+    const f = await putFile(sh.blob, "image/jpeg");
+    files.push(f.file);
+    shown.push({ ns: got.map((g) => g.n), w: sh.w, h: sh.h, bytes: sh.blob.size, url: f.url });
+  } else {
+    for (const g of got) {
+      const p = await shrink(g.blob, maxPx);
+      const f = await putFile(p.blob, "image/jpeg");
+      files.push(f.file);
+      shown.push({ n: g.n, w: p.w, h: p.h, bytes: p.blob.size, url: f.url });
+    }
+  }
+  const what = shown.length === 1 && shown[0].ns ? `one sheet of pictures ${shown[0].ns.join(", ")} (numbered in their corners)` : `picture${shown.length > 1 ? "s" : ""} ${shown.map((s) => s.n).join(", ")}, in that order`;
+  return {
+    text: `Job ${id}: ${what}, JPEG previews at most ${maxPx} px${note}. For the untouched originals call mj_images with size "full".`,
+    data: { job: id, size: "preview", max_px: maxPx, images: shown },
+    images: files,
+  };
+}
+
+/** mj_upload: puts the caller's picture on Midjourney (the prompt bar's own upload, from the Duo MCP tab) and answers
+ * Midjourney's link for it, which works as an image prompt, a style or omni reference, and as mj_edit's image_url. */
+export async function upload(c: NativeCall): Promise<{ text: string; data: unknown }> {
+  const i = inputOf(c);
+  const refs: FileRef[] = Array.isArray(i.image) ? i.image : [];
+  if (!refs.length) throw new ToolError("image is empty: give an https link, an id from duo_upload_link, or a data:image/...;base64 value");
+  if (refs.length > 4) throw new ToolError("at most 4 pictures a call");
+  const day = new Date().toDateString();
+  const { mjUploads } = (await chrome.storage.local.get("mjUploads")) as { mjUploads?: { day: string; n: number } };
+  let n = mjUploads && mjUploads.day === day ? mjUploads.n : 0;
+  if (n + refs.length > MAX_UPLOADS) throw new ToolError(`rate limit: ${MAX_UPLOADS} pictures uploaded to Midjourney today, the daily cap; it opens again at midnight`);
+  await onSite(c);
+  const out: { url: string; cdn_url?: string; bytes: number }[] = [];
+  for (const ref of refs) {
+    const f = await fetchFile(ref);
+    const type = /^image\/(png|jpeg|webp|gif)$/.test(f.type) ? f.type : "image/png";
+    const ext = type === "image/jpeg" ? "jpg" : type.slice(6);
+    c.progress(`uploading picture ${out.length + 1} of ${refs.length} to Midjourney`);
+    const r = await Tab.inPage(c.tabId, pageUpload, [f.b64, type, "image." + ext], 160000);
+    if (!r || !r.url) throw new ToolError((r && r.error) || "no answer from the Midjourney page" + (out.length ? ` (uploaded before it: ${out.map((o) => o.url).join(" ")})` : ""));
+    n++;
+    await chrome.storage.local.set({ mjUploads: { day, n } });
+    // the site turns its storage path into https://cdn.midjourney.com/u/<path>, a link its editor takes directly
+    const cdnUrl = r.path && !/^https?:/.test(r.path) ? "https://cdn.midjourney.com/u/" + r.path.replace(/^\/+/, "") : undefined;
+    out.push({ url: r.url, cdn_url: cdnUrl, bytes: Math.floor((f.b64.length * 3) / 4) });
+  }
+  return {
+    text: `Uploaded to Midjourney:\n${out.map((o) => o.url + (o.cdn_url ? "  (editor: " + o.cdn_url + ")" : "")).join("\n")}\nPut the link at the start of an mj_imagine prompt as an image prompt, or after --sref (style) or --oref (omni reference). For mj_edit's image_url use the cdn.midjourney.com link.`,
+    data: { images: out },
+  };
 }

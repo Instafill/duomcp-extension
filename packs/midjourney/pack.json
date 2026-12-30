@@ -2,7 +2,7 @@
   "id": "midjourney",
   "name": "Midjourney",
   "optIn": true,
-  "version": "1.2.0",
+  "version": "1.3.0",
   "minInterpreter": "1",
   "domains": [
     "www.midjourney.com"
@@ -41,7 +41,7 @@
     {
       "id": "mj_imagine",
       "kind": "write",
-      "description": "Make four pictures from a text prompt on midjourney.com (Midjourney's own flags such as --ar 3:2 or --v 7 go in the prompt). Spends the account's GPU time. One call is one job: --repeat and {a, b} permutations are refused. Answers with the job id as soon as Midjourney has it; then call mj_job until the pictures are ready, or give deliver_to and the browser hands the pictures over itself.",
+      "description": "Make four pictures from a text prompt on midjourney.com (Midjourney's own flags such as --ar 3:2 or --v 7 go in the prompt). Spends the account's GPU time. One call is one job: --repeat and {a, b} permutations are refused. Answers with the job id as soon as Midjourney has it; then call mj_job until the pictures are ready, or give deliver_to and the browser hands the pictures over itself. To use a picture of your own as an image prompt or a --sref / --oref reference, put it on Midjourney with mj_upload and write its link into the prompt.",
       "input": {
         "type": "object",
         "properties": {
@@ -110,7 +110,7 @@
           "image_url": {
             "type": "string",
             "format": "uri",
-            "description": "A public https link to the starting picture."
+            "description": "A public https link to the starting picture. A picture on your own computer: put it on Midjourney with mj_upload first and use the link it answers."
           },
           "prompt": {
             "type": "string",
@@ -321,7 +321,7 @@
     {
       "id": "mj_job",
       "kind": "read",
-      "description": "One job: waits up to wait_seconds for its pictures, then says whether they are ready, Midjourney's queue state (waiting or running), its prompt and parent job, and the picture links. This is the poll for a job sent with mj_imagine, mj_edit, mj_upscale or mj_vary.",
+      "description": "One job: waits up to wait_seconds for its pictures, then says whether they are ready, Midjourney's queue state (waiting or running), its prompt and parent job, and the picture links. This is the poll for a job sent with mj_imagine, mj_edit, mj_upscale or mj_vary. To look at the pictures yourself, call mj_images (the links answer 403 to servers).",
       "input": {
         "type": "object",
         "properties": {
@@ -423,9 +423,98 @@
       ]
     },
     {
+      "id": "mj_images",
+      "kind": "read",
+      "description": "Get a job's pictures yourself: the browser fetches them from Midjourney (whose links refuse servers). size \"preview\" (default) answers smaller JPEG copies as images in this answer, so you can look at them and judge them: each picture's long side at most max_px (default 1024), or with sheet: true one 2x2 sheet of the four, numbered 0-3 (max_px is then the sheet's size). size \"full\" answers the untouched originals (PNG, full resolution, no recompression) as download links kept one hour, with each file's size and SHA-256 and one curl command per picture (a large picture comes in parts that one curl joins in order). Call mj_job first until the job is ready.",
+      "input": {
+        "type": "object",
+        "properties": {
+          "job": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "description": "A Midjourney job id (36 characters), from an earlier result or mj_recent."
+          },
+          "indexes": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 3
+            },
+            "maxItems": 4,
+            "description": "Which pictures (default all four; an upscale has only 0)."
+          },
+          "size": {
+            "type": "string",
+            "enum": [
+              "preview",
+              "full"
+            ],
+            "description": "preview (default): JPEG copies shown in the answer. full: the original files as download links."
+          },
+          "max_px": {
+            "type": "integer",
+            "minimum": 256,
+            "maximum": 2048,
+            "description": "preview: the long side of each copy (or of the sheet), default 1024."
+          },
+          "sheet": {
+            "type": "boolean",
+            "description": "preview: one numbered 2x2 sheet instead of separate pictures."
+          }
+        },
+        "required": [
+          "job"
+        ]
+      },
+      "steps": [
+        {
+          "id": "run",
+          "op": "native",
+          "fn": "midjourney.images",
+          "args": {
+            "input": "{{input}}"
+          }
+        }
+      ]
+    },
+    {
+      "id": "mj_upload",
+      "kind": "write",
+      "description": "Put a picture of yours on Midjourney (as midjourney.com's own upload button does, in the user's signed-in browser) and get Midjourney's links for it: url works at the start of an mj_imagine prompt (image prompt), after --sref (style reference) or --oref (omni reference); cdn_url (cdn.midjourney.com) is for mj_edit's image_url. Give image as an https link, as the id duo_upload_link answers (for a file on your own computer: get a link with duo_upload_link, curl the file to it, then pass the id), or as a small data:image/png;base64 value. At most 4 pictures a call, 4 MB each; 100 uploads a day. It sends no job.",
+      "input": {
+        "type": "object",
+        "properties": {
+          "image": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "maxItems": 4,
+            "x-duo-fetch": "image",
+            "description": "The pictures: each an https link, an id from duo_upload_link (f_...), or data:image/<png|jpeg|webp>;base64,<data>."
+          }
+        },
+        "required": [
+          "image"
+        ]
+      },
+      "steps": [
+        {
+          "id": "run",
+          "op": "native",
+          "fn": "midjourney.upload",
+          "args": {
+            "input": "{{input}}"
+          }
+        }
+      ]
+    },
+    {
       "id": "mj_save_images",
       "kind": "write",
-      "description": "Upload a job's full-size pictures (PNG) to a link you give: the browser fetches them from Midjourney (which refuses servers) and POSTs each one. upload_url must contain {n} (the picture's version, 0-3) and accept a cross-origin POST.",
+      "description": "Upload a job's full-size pictures (PNG) to a link you give: the browser fetches them from Midjourney (which refuses servers) and POSTs each one. upload_url must contain {n} (the picture's version, 0-3) and accept a cross-origin POST. To get the pictures yourself (to look at them, or as files), use mj_images instead: it needs no link of your own.",
       "input": {
         "type": "object",
         "properties": {

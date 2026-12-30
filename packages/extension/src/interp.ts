@@ -9,7 +9,8 @@ import { NATIVE } from "./native";
 import { ToolError, signInText } from "./errors";
 export { ToolError };
 
-export interface Result { text: string; data?: unknown }
+/** `images`: files handed back with putFile that the answer shows the calling model as pictures (docs/protocol.md, "Files"). */
+export interface Result { text: string; data?: unknown; images?: string[] }
 export type Progress = (text: string) => void;
 
 

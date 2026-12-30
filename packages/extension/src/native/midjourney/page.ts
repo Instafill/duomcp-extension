@@ -177,3 +177,26 @@ export async function pageAddToFolder(folderId: string, mjJob: string, indexes: 
   const r = await fetch("/api/projects", { method: "PUT", credentials: "include", headers: { "x-csrf-protection": "1", "Content-Type": "application/json" }, body: JSON.stringify({ project_id: folderId, images }) }).catch(() => null);
   return r && r.ok ? { ok: true } : { error: "adding to the folder answered " + (r ? r.status : "nothing") };
 }
+
+/** Uploads a picture the way midjourney.com's own prompt-bar upload does (read from the site's code, 2026-12-29:
+ * `_D` → `gMe("storage-upload-file")`): POST /api/storage-upload-file, a form with `file` and `optimistic_id` (the
+ * file's SHA-256 in hex), header X-CSRF-Protection: 1. Midjourney answers {shortUrl, bucketPathname}; the short link is
+ * what the site puts in a prompt as an image reference. An error answer may carry {error} ("banned", "image_denied"). */
+export async function pageUpload(b64: string, type: string, name: string): Promise<{ url?: string; path?: string; status?: number; error?: string }> {
+  const bin = atob(b64);
+  const u8 = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+  const d = await crypto.subtle.digest("SHA-256", u8);
+  const hash = Array.from(new Uint8Array(d)).map((x) => x.toString(16).padStart(2, "0")).join("");
+  const fd = new FormData();
+  fd.append("file", new File([u8], name, { type }));
+  fd.append("optimistic_id", hash);
+  const r = await fetch("/api/storage-upload-file", { method: "POST", credentials: "include", headers: { "X-CSRF-Protection": "1" }, body: fd }).catch(() => null);
+  if (!r) return { error: "Midjourney's upload did not answer" };
+  const t = await r.text().catch(() => "");
+  let j: any = null;
+  try { j = JSON.parse(t); } catch { /* not JSON */ }
+  if (r.ok && j && typeof j.shortUrl === "string") return { url: j.shortUrl, path: typeof j.bucketPathname === "string" ? j.bucketPathname : undefined, status: r.status };
+  const why = j && typeof j.error === "string" ? j.error : "";
+  return { status: r.status, error: "Midjourney's upload answered " + r.status + (why ? " (" + String(why).slice(0, 80) + ")" : "") };
+}

@@ -41,11 +41,48 @@ test('midjourney: upscale and vary must name the source job and version', () => 
 
 test('midjourney pack: every tool is a native step, write tools are marked, ids take the uuid form', () => {
   const ids = pack.tools.map((t) => t.id);
-  assert.deepEqual(ids, ['mj_status', 'mj_imagine', 'mj_edit', 'mj_upscale', 'mj_vary', 'mj_job', 'mj_recent', 'mj_folder_add', 'mj_save_images']);
+  assert.deepEqual(ids, ['mj_status', 'mj_imagine', 'mj_edit', 'mj_upscale', 'mj_vary', 'mj_job', 'mj_recent', 'mj_folder_add', 'mj_images', 'mj_upload', 'mj_save_images']);
   for (const t of pack.tools) {
     assert.equal(t.steps.length, 1); assert.equal(t.steps[0].op, 'native');
-    assert.equal(t.kind, ['mj_status', 'mj_job', 'mj_recent'].includes(t.id) ? 'read' : 'write', t.id);
+    assert.equal(t.kind, ['mj_status', 'mj_job', 'mj_recent', 'mj_images'].includes(t.id) ? 'read' : 'write', t.id);
     if (t.input.properties.job) assert.match(t.input.properties.job.pattern, /\[0-9a-f\]\{8\}/);
   }
   assert.deepEqual(pack.domains, ['www.midjourney.com']);
+});
+
+test('midjourney pack: mj_upload takes its pictures through the server (x-duo-fetch), so ids and data values work too', () => {
+  const up = pack.tools.find((t) => t.id === 'mj_upload');
+  assert.equal(up.input.properties.image['x-duo-fetch'], 'image');
+  assert.deepEqual(up.input.required, ['image']);
+  const im = pack.tools.find((t) => t.id === 'mj_images');
+  assert.deepEqual(im.input.properties.size.enum, ['preview', 'full']);
+});
+
+test('midjourney upload: the request is the one midjourney.com sends (form file + optimistic_id = SHA-256, CSRF header)', async () => {
+  const { pageUpload } = await import('../.test-build/mjpage.js');
+  const bytes = Buffer.from('\x89PNG\r\n\x1a\nsome picture bytes', 'latin1');
+  const want = (await import('node:crypto')).createHash('sha256').update(bytes).digest('hex');
+  const seen = [];
+  const orig = globalThis.fetch;
+  globalThis.fetch = async (url, init) => {
+    seen.push({ url, init });
+    return new Response(JSON.stringify({ shortUrl: 'https://s.mj.run/abc', bucketPathname: 'u1/x.png' }), { status: 200 });
+  };
+  try {
+    const r = await pageUpload(bytes.toString('base64'), 'image/png', 'image.png');
+    assert.deepEqual(r, { url: 'https://s.mj.run/abc', path: 'u1/x.png', status: 200 });
+    assert.equal(seen.length, 1);
+    assert.equal(seen[0].url, '/api/storage-upload-file');
+    assert.equal(seen[0].init.method, 'POST');
+    assert.equal(seen[0].init.headers['X-CSRF-Protection'], '1');
+    const fd = seen[0].init.body;
+    assert.equal(fd.get('optimistic_id'), want);
+    const f = fd.get('file');
+    assert.equal(f.type, 'image/png');
+    assert.deepEqual(Buffer.from(await f.arrayBuffer()), bytes);
+    globalThis.fetch = async () => new Response(JSON.stringify({ error: 'image_denied' }), { status: 400 });
+    assert.match((await pageUpload(bytes.toString('base64'), 'image/png', 'image.png')).error, /answered 400 \(image_denied\)/);
+  } finally {
+    globalThis.fetch = orig;
+  }
 });

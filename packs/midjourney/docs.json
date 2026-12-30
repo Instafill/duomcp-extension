@@ -82,6 +82,24 @@
       ],
       "alt": "A job's page on midjourney.com. Red boxes mark 1 the Add to folder button, 2 a folder in the sidebar and 3 the picture. Folder names are stand-ins."
     },
+    "mj_images": {
+      "title": "See the pictures",
+      "summary": "Midjourney's picture links refuse servers, so your browser fetches a job's pictures and hands them to your app: as smaller copies shown right in the answer, so the AI can look at them and judge them (or as one numbered sheet of all four), or as the untouched full-size files, with download links kept for one hour.",
+      "marks": [
+        "The picture the browser fetches",
+        "Download: the full-size file is this same file"
+      ],
+      "alt": "A job's page on midjourney.com. Red boxes mark 1 the picture and 2 the Download button."
+    },
+    "mj_upload": {
+      "title": "Upload a picture",
+      "summary": "Puts a picture from your app (a link, or a file sent through a one-time upload link) on Midjourney the way the prompt bar's own image upload does, and answers Midjourney's link for it, to use as an image prompt, a style or omni reference, or the starting picture of an edit. It sends no job.",
+      "marks": [
+        "The prompt bar's image upload, which the tool does the same way",
+        "The prompt box, where the link goes as an image prompt or a --sref / --oref reference"
+      ],
+      "alt": "midjourney.com's Create page. Red boxes mark 1 the Image button of the prompt bar and 2 the prompt box. The pictures are our own logo drafts."
+    },
     "mj_save_images": {
       "title": "Hand over the full-size pictures",
       "summary": "Midjourney's picture server refuses other servers, so your browser fetches the full-size PNGs and uploads them to a link your app gives (for example your own picture library).",

@@ -252,7 +252,7 @@ export async function onPush(payload: { kind?: string; tool?: string } | null): 
 
 async function handleCall(acct: Cfg.Account, m: { id: string; pack: string; tool: string; args: unknown }): Promise<Done> {
   const id = String(m.id || "");
-  const answer = async (body: { ok: boolean; text?: string; error?: string; data?: unknown }): Promise<Done> => {
+  const answer = async (body: { ok: boolean; text?: string; error?: string; data?: unknown; images?: string[] }): Promise<Done> => {
     await call(acct, "/ext/result", { id, ...body }).catch(() => undefined);
     return { ok: body.ok, first: String((body.ok ? body.text : body.error) || "").split("\n")[0].slice(0, 120) };
   };
@@ -282,7 +282,7 @@ async function handleCall(acct: Cfg.Account, m: { id: string; pack: string; tool
     const cap = new Promise<never>((_, reject) => { capTimer = setTimeout(() => reject(new Error("TIMEOUT: the call did not finish in " + Math.round(timing.callCapMs / 60000) + " minutes and was given up; check the site before trying again")), timing.callCapMs); });
     const deliver = Follow.wanted(found.tool, m.args); // a bad link is refused before the site does any work
     const r = await Promise.race([Interp.run(found.pack, found.tool, m.args, progress), cap]).finally(() => clearTimeout(capTimer));
-    if (!deliver) return await answer({ ok: true, text: r.text, data: r.data });
+    if (!deliver) return await answer({ ok: true, text: r.text, data: r.data, images: r.images });
     const data = r.data && typeof r.data === "object" ? (r.data as Record<string, unknown>) : {};
     try {
       await Follow.add(Follow.plan(found.pack, found.tool, m.args, id, r.data, Date.now()));

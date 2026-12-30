@@ -2,18 +2,49 @@
 // fetched with the device token and turned into the {b64,name,type} the page code takes.
 import * as Cfg from "./config";
 
-export interface FileRef { file: string; name?: string; type?: string; size?: number }
+export interface FileRef { file: string; name?: string; type?: string; size?: number; url?: string }
 
 /** One photo the server downloaded (GET /ext/file/<id>), as the page code takes it. */
 export async function fetchFile(ref: FileRef): Promise<{ b64: string; name: string; type: string }> {
   const acct = await Cfg.getAccount();
   if (!acct) throw new Error("this browser is not connected to Duo MCP");
   if (!/^[A-Za-z0-9_-]{1,100}$/.test(String(ref.file))) throw new Error("bad file id");
-  const r = await fetch(acct.base + "/ext/file/" + ref.file, { headers: { authorization: "Bearer " + acct.token }, signal: AbortSignal.timeout(60000), cache: "no-store" });
+  // a server with a bucket (R2) gives a signed link to it: read straight from there, without the device token
+  const r = typeof ref.url === "string" && /^https:\/\//.test(ref.url)
+    ? await fetch(ref.url, { signal: AbortSignal.timeout(120000), cache: "no-store", credentials: "omit" })
+    : await fetch(acct.base + "/ext/file/" + ref.file, { headers: { authorization: "Bearer " + acct.token }, signal: AbortSignal.timeout(60000), cache: "no-store" });
   if (r.status === 401) throw new Error("this browser was disconnected from the account");
   if (!r.ok) throw new Error("photo " + (ref.name || ref.file) + " could not be fetched (" + r.status + "; downloads are kept one hour)");
   const u8 = new Uint8Array(await r.arrayBuffer());
   let s = "";
   for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, Array.from(u8.subarray(i, i + 0x8000)));
   return { b64: btoa(s), name: ref.name || ref.file + ".jpg", type: ref.type || r.headers.get("content-type") || "image/jpeg" };
+}
+
+/** Hands a picture back (docs/protocol.md, "Files"): the server names a file and where to PUT it, a signed link to its
+ * bucket (R2) or, on a server without one, itself (with the device token). Answers the file's id (a tool result's
+ * `images` shows it to the calling model) and the link anyone with it may download it from, for an hour. */
+export async function putFile(body: Blob, type: string): Promise<{ file: string; url: string }> {
+  const acct = await Cfg.getAccount();
+  if (!acct) throw new Error("this browser is not connected to Duo MCP");
+  const auth = { authorization: "Bearer " + acct.token };
+  const n = await fetch(acct.base + "/ext/file/new", { method: "POST", headers: { ...auth, "content-type": "application/json" }, body: JSON.stringify({ type, size: body.size }), signal: AbortSignal.timeout(30000) }).catch(() => null);
+  if (n && n.status === 401) throw new Error("this browser was disconnected from the account");
+  const j = n && n.ok ? await n.json() : await (n ? n.json().catch(() => ({})) : Promise.resolve({}));
+  if (!n || !n.ok) throw new Error("Duo MCP did not take the picture (" + (n ? n.status : "no answer") + (j && j.error ? ": " + j.error : "") + ")");
+  const put = String(j.put || "");
+  const ownServer = put.startsWith(acct.base + "/");
+  if (!ownServer && !/^https:\/\//.test(put)) throw new Error("Duo MCP gave no place to send the picture");
+  for (let t = 0; ; t++) {
+    const r = await fetch(put, { method: "PUT", headers: { "content-type": type, ...(ownServer && j.auth ? auth : {}) }, body, credentials: "omit", signal: AbortSignal.timeout(180000) }).catch(() => null);
+    if (r && r.ok) return { file: String(j.file), url: String(j.url) };
+    if (t >= 2 || (r && r.status >= 400 && r.status < 500)) throw new Error("the picture could not be sent (" + (r ? r.status : "no answer") + ")");
+    await new Promise((ok) => setTimeout(ok, 2000 * (t + 1)));
+  }
+}
+
+/** A picture's bytes as hex SHA-256, so the receiver can check the file it put back together. */
+export async function sha256(b: Blob): Promise<string> {
+  const d = await crypto.subtle.digest("SHA-256", await b.arrayBuffer());
+  return Array.from(new Uint8Array(d)).map((x) => x.toString(16).padStart(2, "0")).join("");
 }
