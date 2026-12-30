@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="760" height="330" font-family="Helvetica, Arial, sans-serif" viewBox="0 0 760 330" role="img" aria-label="System map: agent, server, job queue, push service, extension and site">
-  <rect width="760" height="330" fill="#fff"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="410" font-family="Helvetica, Arial, sans-serif" viewBox="0 0 760 410" role="img" aria-label="System map: agent, server, job queue, object storage, push service, extension and site">
+  <rect width="760" height="410" fill="#fff"/>
   <defs>
     <marker id="a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#111"/></marker>
     <marker id="a1b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#1f5fa8"/></marker>
@@ -19,11 +19,11 @@
   <text x="317" y="83" font-size="11" text-anchor="middle" fill="#444">serverless, stateless</text>
   <text x="317" y="102" font-size="11" text-anchor="middle" fill="#444">MCP endpoint · OAuth</text>
   <text x="317" y="117" font-size="11" text-anchor="middle" fill="#444">extension endpoints</text>
-  <text x="317" y="132" font-size="11" text-anchor="middle" fill="#444">picture fetcher · push sender</text>
+  <text x="317" y="132" font-size="11" text-anchor="middle" fill="#444">files layer · push sender</text>
 
   <rect x="232" y="222" width="170" height="78" fill="#fff" stroke="#111" stroke-width="1.3"/>
   <text x="317" y="246" font-size="13.5" font-weight="700" text-anchor="middle">Job queue</text>
-  <text x="317" y="264" font-size="11" text-anchor="middle" fill="#444">database; jobs and pictures</text>
+  <text x="317" y="264" font-size="11" text-anchor="middle" fill="#444">database; jobs, file records</text>
   <text x="317" y="279" font-size="11" text-anchor="middle" fill="#444">expire after one hour</text>
 
 
@@ -66,4 +66,17 @@
   <line x1="660" y1="148" x2="660" y2="220" stroke="#1f5fa8" stroke-width="1.8" marker-end="url(#a1b)"/>
   <text x="668" y="182" font-size="10.5" fill="#1f5fa8">page loads,</text>
   <text x="668" y="195" font-size="10.5" fill="#1f5fa8">paced</text>
+
+  <!-- object storage: files go around the server -->
+  <rect x="232" y="334" width="170" height="64" fill="#fff" stroke="#111" stroke-width="1.3"/>
+  <text x="317" y="356" font-size="13.5" font-weight="700" text-anchor="middle">Object storage</text>
+  <text x="317" y="373" font-size="11" text-anchor="middle" fill="#444">encrypted, a key per file</text>
+  <text x="317" y="388" font-size="11" text-anchor="middle" fill="#444">deleted after a day</text>
+  <path d="M82 136 L82 380 L230 380" fill="none" stroke="#1f5fa8" stroke-width="1.5" marker-start="url(#a1b)" marker-end="url(#a1b)"/>
+  <text x="90" y="373" font-size="10.5" fill="#1f5fa8">signed links</text>
+  <path d="M726 100 L752 100 L752 380 L404 380" fill="none" stroke="#1f5fa8" stroke-width="1.5" marker-start="url(#a1b)" marker-end="url(#a1b)"/>
+  <text x="578" y="373" font-size="10.5" text-anchor="middle" fill="#1f5fa8">signed links</text>
+  <path d="M232 146 L205 146 L205 352 L230 352" fill="none" stroke="#777" stroke-width="1.2" marker-end="url(#a1g)"/>
+  <text x="198" y="250" font-size="10.5" text-anchor="end" fill="#555">fetched links,</text>
+  <text x="198" y="263" font-size="10.5" text-anchor="end" fill="#555">previews</text>
 </svg>

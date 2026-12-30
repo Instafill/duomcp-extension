@@ -1,0 +1,303 @@
+{
+  "id": "x",
+  "name": "X",
+  "optIn": true,
+  "version": "1.0.0",
+  "minInterpreter": "1",
+  "domains": [
+    "x.com"
+  ],
+  "pacing": {
+    "minGapMs": 9000,
+    "jitterMs": 6000,
+    "dailyCaps": {
+      "pageLoads": 700,
+      "runs": 1500
+    }
+  },
+  "tools": [
+    {
+      "id": "x_status",
+      "kind": "read",
+      "description": "Which X account this browser is signed in to, whether X is paused in Duo MCP after a \"too many requests\", and how many likes, follows and replies are left today. Changes nothing.",
+      "input": {
+        "type": "object",
+        "properties": {}
+      },
+      "steps": [
+        {
+          "id": "run",
+          "op": "native",
+          "fn": "x.status",
+          "args": {
+            "input": "{{input}}"
+          }
+        }
+      ]
+    },
+    {
+      "id": "x_search",
+      "kind": "read",
+      "description": "Search X as its search page does, signed in as the user: posts (tab top, latest or media) with their text, links, media (pictures, video files), views, likes, reposts, replies and authors with followers and bio; or accounts (tab people). X's search operators work in query (from:, filter:native_video, min_faves:, lang:, since:, -word, \"exact phrase\", OR). About 20 posts a page; pages 2-4 scroll for more. X allows about 45 searches in 15 minutes.",
+      "input": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "maxLength": 500,
+            "description": "What to search for, with X's operators if wanted."
+          },
+          "tab": {
+            "type": "string",
+            "enum": [
+              "top",
+              "latest",
+              "people",
+              "media"
+            ],
+            "description": "top (default), latest, people (accounts) or media."
+          },
+          "pages": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 4,
+            "description": "Result pages, about 20 posts each (default 1)."
+          },
+          "raw": {
+            "type": "boolean",
+            "description": "Also answer X's own answers for this page, as X sent them (cut to 200 KB): only to see why a read comes back empty after X changed its format."
+          }
+        },
+        "required": [
+          "query"
+        ]
+      },
+      "steps": [
+        {
+          "id": "run",
+          "op": "native",
+          "fn": "x.search",
+          "args": {
+            "input": "{{input}}"
+          }
+        }
+      ]
+    },
+    {
+      "id": "x_profile",
+      "kind": "read",
+      "description": "An X account's profile (name, bio, website, location, followers, following, posts, joined, verified, whether you follow each other) and its newest posts from the profile's Posts, Replies or Media tab, with counts and media. About 20 posts a page. X allows about 50 profile loads in 15 minutes.",
+      "input": {
+        "type": "object",
+        "properties": {
+          "handle": {
+            "type": "string",
+            "maxLength": 200,
+            "description": "An X username: \"name\", \"@name\" or a profile link (https://x.com/name)."
+          },
+          "tab": {
+            "type": "string",
+            "enum": [
+              "posts",
+              "replies",
+              "media"
+            ],
+            "description": "posts (default), replies or media."
+          },
+          "pages": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 4,
+            "description": "Pages of posts, about 20 each (default 1)."
+          },
+          "raw": {
+            "type": "boolean",
+            "description": "Also answer X's own answers for this page, as X sent them (cut to 200 KB): only to see why a read comes back empty after X changed its format."
+          }
+        },
+        "required": [
+          "handle"
+        ]
+      },
+      "steps": [
+        {
+          "id": "run",
+          "op": "native",
+          "fn": "x.profile",
+          "args": {
+            "input": "{{input}}"
+          }
+        }
+      ]
+    },
+    {
+      "id": "x_post",
+      "kind": "read",
+      "description": "One X post as its page shows it: text, media, views, likes, reposts, replies, quotes and bookmarks (also for your own posts: their stats), whether you liked it, its author, the posts it answers, and the replies X shows under it (pages 2-3 scroll for more).",
+      "input": {
+        "type": "object",
+        "properties": {
+          "post": {
+            "type": "string",
+            "maxLength": 300,
+            "description": "A post: its link (https://x.com/<name>/status/<id>; twitter.com links work too) or its id."
+          },
+          "pages": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 3,
+            "description": "Pages of replies (default 1)."
+          },
+          "raw": {
+            "type": "boolean",
+            "description": "Also answer X's own answers for this page, as X sent them (cut to 200 KB): only to see why a read comes back empty after X changed its format."
+          }
+        },
+        "required": [
+          "post"
+        ]
+      },
+      "steps": [
+        {
+          "id": "run",
+          "op": "native",
+          "fn": "x.post",
+          "args": {
+            "input": "{{input}}"
+          }
+        }
+      ]
+    },
+    {
+      "id": "x_about",
+      "kind": "read",
+      "description": "An account's \"About this account\" page on X: the country it is based in (and whether X thinks that is accurate), how it connects (app store, web), how often its username changed, when it joined and since when it is verified.",
+      "input": {
+        "type": "object",
+        "properties": {
+          "handle": {
+            "type": "string",
+            "maxLength": 200,
+            "description": "An X username: \"name\", \"@name\" or a profile link (https://x.com/name)."
+          }
+        },
+        "required": [
+          "handle"
+        ]
+      },
+      "steps": [
+        {
+          "id": "run",
+          "op": "native",
+          "fn": "x.about",
+          "args": {
+            "input": "{{input}}"
+          }
+        }
+      ]
+    },
+    {
+      "id": "x_like",
+      "kind": "write",
+      "description": "Like a post on X, as the signed-in account, by pressing the post's own Like button. Answers \"already liked\" when it was. 100 likes a day, 20 s apart from any other write.",
+      "input": {
+        "type": "object",
+        "properties": {
+          "post": {
+            "type": "string",
+            "maxLength": 300,
+            "description": "A post: its link (https://x.com/<name>/status/<id>; twitter.com links work too) or its id."
+          }
+        },
+        "required": [
+          "post"
+        ]
+      },
+      "steps": [
+        {
+          "id": "run",
+          "op": "native",
+          "fn": "x.like",
+          "args": {
+            "input": "{{input}}"
+          }
+        }
+      ]
+    },
+    {
+      "id": "x_follow",
+      "kind": "write",
+      "description": "Follow an X account, as the signed-in account, by pressing the Follow button on its profile (never Subscribe). Answers \"already following\" when it was; a protected account gets a follow request. 50 follows a day, 20 s apart from any other write.",
+      "input": {
+        "type": "object",
+        "properties": {
+          "handle": {
+            "type": "string",
+            "maxLength": 200,
+            "description": "An X username: \"name\", \"@name\" or a profile link (https://x.com/name)."
+          }
+        },
+        "required": [
+          "handle"
+        ]
+      },
+      "steps": [
+        {
+          "id": "run",
+          "op": "native",
+          "fn": "x.follow",
+          "args": {
+            "input": "{{input}}"
+          }
+        }
+      ]
+    },
+    {
+      "id": "x_reply",
+      "kind": "write",
+      "description": "Reply under an X post, as the signed-in account, with text and up to 4 pictures, through the post page's own reply box. Without send: true it only checks that the post is open and its reply box is free, and sends nothing. With send: true it pastes the text, attaches the pictures, checks both, presses Reply and answers the reply's link. Pictures: https links, ids from duo_upload_link (for a file on your computer), or data:image/...;base64 values. 40 replies a day, at least 90 s apart.",
+      "input": {
+        "type": "object",
+        "properties": {
+          "post": {
+            "type": "string",
+            "maxLength": 300,
+            "description": "A post: its link (https://x.com/<name>/status/<id>; twitter.com links work too) or its id."
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 4000,
+            "description": "The reply's text, as it should appear (X counts 280 characters for most accounts)."
+          },
+          "image": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 4,
+            "x-duo-fetch": "image",
+            "description": "Pictures to attach: each an https link, an id from duo_upload_link (f_...), or data:image/<png|jpeg|webp>;base64,<data>."
+          },
+          "send": {
+            "type": "boolean",
+            "description": "true posts the reply. Left out: a check only, nothing is sent."
+          }
+        },
+        "required": [
+          "post",
+          "text"
+        ]
+      },
+      "steps": [
+        {
+          "id": "run",
+          "op": "native",
+          "fn": "x.reply",
+          "args": {
+            "input": "{{input}}"
+          }
+        }
+      ]
+    }
+  ]
+}

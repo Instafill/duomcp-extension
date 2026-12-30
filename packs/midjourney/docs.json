@@ -1,5 +1,21 @@
 {
   "tagline": "Imagine, edit, upscale and vary pictures on your own Midjourney plan, and keep them in folders.",
+  "optInNote": "Off until you turn it on: Midjourney's terms do not allow automated use.",
+  "examples": [
+    {
+      "ask": "Make four logo ideas for a plant shop and show me them.",
+      "tool": "mj_imagine",
+      "answer": "Midjourney has the job. When it is done I will fetch the four pictures so you can pick one."
+    },
+    {
+      "ask": "Upscale the second one and give me the full-size file.",
+      "tool": "mj_upscale"
+    },
+    {
+      "ask": "Use this sketch from my computer as the style reference.",
+      "tool": "mj_upload"
+    }
+  ],
   "title": "Midjourney MCP: Midjourney tools for Claude and ChatGPT | Duo MCP",
   "description": "Midjourney MCP server for Claude, ChatGPT and other AI apps: imagine, edit, upscale and vary pictures on midjourney.com from your AI, in your own signed-in browser. Every tool explained.",
   "intro": "These are the tools your AI gets when you turn Midjourney on and paste your Midjourney link into Claude, ChatGPT or another AI app. Each one works in midjourney.com's own pages, in your browser, signed in as you. Pictures are made on your own Midjourney plan and spend its GPU time.",

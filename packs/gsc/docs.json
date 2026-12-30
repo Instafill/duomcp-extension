@@ -1,5 +1,21 @@
 {
  "tagline": "Read the Search Console reports as the page shows them: performance, links, page indexing with every page, sitemaps, Validate fix and Request indexing.",
+ "optInNote": "Off until you turn it on: Google's terms do not allow automated access.",
+ "examples": [
+   {
+     "ask": "Which of my pages are not indexed, and why?",
+     "tool": "gsc_indexing",
+     "answer": "Google's report lists two reasons: \"Crawled - currently not indexed\" and \"Not found (404)\". Shall I list the pages for each?"
+   },
+   {
+     "ask": "Which queries brought the most clicks in the last 28 days?",
+     "tool": "gsc_performance"
+   },
+   {
+     "ask": "I fixed the 404s. Start the validation.",
+     "tool": "gsc_validate_fix"
+   }
+ ],
  "title": "Google Search Console MCP: performance, links, page indexing, sitemaps, Validate fix and Request indexing for Claude and ChatGPT | Duo MCP",
  "description": "Google Search Console MCP server for Claude, ChatGPT and other AI apps: the Performance report as the page shows it, the Links report, the Page indexing report with every affected page, Sitemaps, Validate fix and Request indexing, in your own signed-in browser. Every tool explained.",
  "intro": "These are the tools your AI gets when you turn Google Search Console on and paste your Search Console link into Claude, ChatGPT or another AI app. Google's own Search Console API has no Links report, no Page indexing report, no Validate fix and no Request indexing, and its performance numbers are not always the page's. These tools read Search Console itself, in your browser, signed in as you, for the properties your Google account can open.",

@@ -5,8 +5,10 @@ import * as Packs from "./packs";
 import * as Pacer from "./pacer";
 import { activeRunIn } from "./interp";
 import * as Rec from "./record";
+import * as X from "./native/x/index";
 
 Pacer.install();
+X.install(); // the X recorder, in the Duo MCP tab only
 const ready = Packs.loadSaved().then(() => Conn.restore()).then(() => Pacer.refreshAll()).then(() => Conn.pairFromFile()).then(() => Conn.reportInterrupted()).then(() => Conn.onAlarm()).then(() => { Conn.follow(); });
 
 // Web Push (docs/push.md): the server pushes when a call is waiting; the push starts this worker, which polls at once.

@@ -1,0 +1,104 @@
+{
+ "tagline": "Search X, read profiles, posts and \"About this account\", and like, follow and reply, as your own signed-in X account.",
+ "optInNote": "Off until you turn it on: X's terms do not allow automated use without X's consent.",
+ "examples": [
+   {
+     "ask": "What are people saying about our launch today? Only posts with 50+ likes.",
+     "tool": "x_search",
+     "answer": "I searched X for posts from today with at least 50 likes. Here are the ones that mention the launch, with their numbers."
+   },
+   {
+     "ask": "Read the replies under my last post.",
+     "tool": "x_post"
+   },
+   {
+     "ask": "Reply to that question with our screenshot attached.",
+     "tool": "x_reply"
+   }
+ ],
+ "title": "X (Twitter) MCP: search, profiles, posts, About this account, like, follow and reply for Claude and ChatGPT | Duo MCP",
+ "description": "X (Twitter) MCP server for Claude, ChatGPT and other AI apps: search posts and people, read profiles with their posts and videos, read a post with its stats and replies, read About this account, and like, follow or reply with pictures, in your own signed-in browser. Every tool explained.",
+ "intro": "These are the tools your AI gets when you turn X on and paste your X link into Claude, ChatGPT or another AI app. They read what x.com itself shows you, signed in as you: the answers X's own web page receives while the tab moves to a search, a profile or a post, so the numbers are the page's own. The writes press X's own Like, Follow and Reply buttons, paced like a person.",
+ "warning": "These tools work inside your X account. X's terms do not allow automated use without X's consent, so the risk to your account is yours. X is off until you turn it on in your account. Duo MCP keeps the pace of a person: one page about every 9 to 15 seconds, at most 100 likes, 50 follows and 40 replies a day, replies at least 90 seconds apart, and a 16-minute pause whenever X answers \"too many requests\". A locked account or a sign-in screen stops X at once.",
+ "writeLabel": "Likes, follows or replies when asked",
+ "jobExample": "a search over several pages",
+ "shotsNote": "Screenshots: x.com's own pages, seen from our own account, with the parts each tool reads or presses marked in red. Other people's names, pictures and posts are replaced with stand-ins.",
+ "tools": {
+  "x_status": {
+   "title": "Check the account",
+   "summary": "Which X account this browser is signed in to, whether X is paused after a \"too many requests\", and how many likes, follows and replies are left for today. Changes nothing.",
+   "marks": [
+    "The account this browser is signed in to: the tool reads its name from the side bar"
+   ],
+   "alt": "x.com's home page. A red box marks 1 the account button at the bottom of the left side bar."
+  },
+  "x_search": {
+   "title": "Search posts and people",
+   "summary": "What X's search page finds for your words, with X's own operators (from:, filter:native_video, min_faves:, lang:, since:). For posts: the text, link, pictures and video files, views, likes, reposts and replies, and each author's followers and bio. The People tab gives accounts. About 20 posts a page; up to 4 pages. Changes nothing.",
+   "marks": [
+    "The search box: the query, with X's operators",
+    "The tabs: Top, Latest, People, Media",
+    "Each post: text, media and its counts (replies, reposts, likes, views)"
+   ],
+   "alt": "x.com's search results. Red boxes mark 1 the search box, 2 the tabs and 3 the first post with its counts."
+  },
+  "x_profile": {
+   "title": "Read a profile",
+   "summary": "An account's profile (name, bio, website, location, followers, following, number of posts, joined, verified, and whether you follow each other) and its newest posts from the Posts, Replies or Media tab, with their counts and media. Changes nothing.",
+   "marks": [
+    "The profile: name, bio, website, joined date",
+    "Following and followers",
+    "The tabs: Posts, Replies, Media",
+    "The posts, with their counts"
+   ],
+   "alt": "An X profile page. Red boxes mark 1 the bio, 2 the follower counts, 3 the tabs and 4 the first post."
+  },
+  "x_post": {
+   "title": "Read a post and its replies",
+   "summary": "One post as its page shows it: text, media, views, likes, reposts, replies, quotes and bookmarks, whether you liked it, its author, the posts it answers, and the replies under it. Use it for your own posts' stats too. Changes nothing.",
+   "marks": [
+    "The post's text and media",
+    "Its counts: views, replies, reposts, likes, bookmarks",
+    "The replies under it"
+   ],
+   "alt": "An X post page. Red boxes mark 1 the post, 2 its counts and 3 the replies below it."
+  },
+  "x_about": {
+   "title": "About this account",
+   "summary": "X's \"About this account\" page: the country the account is based in (and whether X thinks that is accurate), how it connects, how many times its username changed, when it joined and since when it is verified. Changes nothing.",
+   "marks": [
+    "Date joined",
+    "Account based in",
+    "Connected via",
+    "Username changes"
+   ],
+   "alt": "X's About this account page. Red boxes mark 1 the date joined, 2 the country it is based in, 3 how it connects and 4 its username changes."
+  },
+  "x_like": {
+   "title": "Like a post",
+   "summary": "Presses the post's own Like button, as your account. If you had liked it already, it says so and changes nothing. 100 likes a day.",
+   "marks": [
+    "The post's Like button: the tool presses it, once"
+   ],
+   "alt": "An X post page. A red box marks 1 the Like button under the post."
+  },
+  "x_follow": {
+   "title": "Follow an account",
+   "summary": "Presses the Follow button on the account's profile, as your account (never Subscribe). If you follow it already, it says so; a protected account gets a follow request. 50 follows a day.",
+   "marks": [
+    "The Follow button: the tool presses it, once; the Subscribe button beside it is never pressed"
+   ],
+   "alt": "An X profile page. A red box marks 1 the Follow button at the right of the profile."
+  },
+  "x_reply": {
+   "title": "Reply with text and pictures",
+   "summary": "Writes a reply under a post, as your account, with up to 4 pictures, through the post page's own reply box. Without send: true it only checks that the post is open and the box is free. With send: true it pastes the text, attaches the pictures, checks both, presses Reply and answers your reply's link. 40 replies a day, at least 90 seconds apart.",
+   "marks": [
+    "The reply box: the tool pastes the text here",
+    "The picture button: the pictures are attached here",
+    "Reply: pressed only with send: true, after the text and pictures are checked"
+   ],
+   "alt": "An X post page with the reply box under the post. Red boxes mark 1 the reply box, 2 the picture button and 3 the Reply button."
+  }
+ }
+}

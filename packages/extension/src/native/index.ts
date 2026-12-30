@@ -5,6 +5,7 @@ import * as etsyReviews from "./etsy/reviews";
 import * as etsyMessages from "./etsy/messages";
 import * as mj from "./midjourney/index";
 import * as gsc from "./gsc/index";
+import * as x from "./x/index";
 
 export interface NativeCall { pack: PackManifest; tabId: number; args: Record<string, unknown>; progress: (t: string) => void }
 export type NativeFn = (c: NativeCall) => Promise<{ text: string; data?: unknown; images?: string[] }>;
@@ -37,4 +38,12 @@ export const NATIVE: Record<string, NativeFn> = {
   "gsc.requestIndexing": gsc.requestIndexing,
   "gsc.performance": gsc.performance,
   "gsc.sitemaps": gsc.sitemaps,
+  "x.status": x.status,
+  "x.search": x.search,
+  "x.profile": x.profile,
+  "x.post": x.post,
+  "x.about": x.about,
+  "x.like": x.like,
+  "x.follow": x.follow,
+  "x.reply": x.reply,
 };

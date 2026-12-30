@@ -1,5 +1,20 @@
 {
   "tagline": "Create, copy and edit listings, read your shop, and answer reviews and buyer messages.",
+  "examples": [
+    {
+      "ask": "Copy my fern print listing as a new A3 poster, $34, and save it as a draft.",
+      "tool": "etsy_copy_listing",
+      "answer": "Saved as a draft. I read the editor back: title, price $34, size A3 and all 13 tags are as planned."
+    },
+    {
+      "ask": "Answer yesterday's 5-star reviews with a short thank-you.",
+      "tool": "etsy_reply_review"
+    },
+    {
+      "ask": "Which buyer messages are still waiting for a reply?",
+      "tool": "etsy_list_conversations"
+    }
+  ],
   "title": "Etsy MCP: tools for Claude and ChatGPT in your Etsy shop | Duo MCP",
   "description": "Etsy MCP server for Claude, ChatGPT and other AI apps: create, edit and copy Etsy listings and answer reviews from your AI, in your own browser. Every tool explained with screenshots.",
   "writeLabel": "Changes your shop when asked",
