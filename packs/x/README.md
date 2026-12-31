@@ -19,6 +19,7 @@ drove them then, from a runner that started one headless agent per job. Every ac
 | `followjob.js` | `x_follow` |
 | `replyjob.js` (text and the circled profile picture, from a localhost receiver) | `x_reply` (text and up to 4 pictures through Duo MCP's files: a link, an id from `duo_upload_link`, or a data value) |
 | `xb <name> who` | `x_status` |
+| (new, 2026-12-30: the round's "creators this week" thread) | `x_create_post` (a post from our account; a thread is `x_reply` under it) |
 
 The receiver window (localhost:4599) and its popup button are gone: answers come back as the tool's result, pictures
 through the files layer.

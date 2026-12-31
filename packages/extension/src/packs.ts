@@ -5,9 +5,10 @@ import etsy from "../../../packs/etsy/pack.json";
 import midjourney from "../../../packs/midjourney/pack.json";
 import gsc from "../../../packs/gsc/pack.json";
 import x from "../../../packs/x/pack.json";
+import chatgpt from "../../../packs/chatgpt/pack.json";
 import { supports } from "./template";
 
-export const BUNDLED: PackManifest[] = [etsy as unknown as PackManifest, midjourney as unknown as PackManifest, gsc as unknown as PackManifest, x as unknown as PackManifest];
+export const BUNDLED: PackManifest[] = [etsy as unknown as PackManifest, midjourney as unknown as PackManifest, gsc as unknown as PackManifest, x as unknown as PackManifest, chatgpt as unknown as PackManifest];
 let current = new Map<string, PackManifest>(BUNDLED.map((p) => [p.id, p]));
 let enabled = new Set<string>(BUNDLED.map((p) => p.id));
 

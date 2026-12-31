@@ -1,6 +1,6 @@
 {
   "name": "@duomcp/extension",
-  "version": "0.10.5",
+  "version": "0.12.1",
   "private": true,
   "type": "module",
   "scripts": {

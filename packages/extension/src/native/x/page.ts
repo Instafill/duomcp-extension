@@ -119,12 +119,12 @@ export function pageFollowClick(handle: string): boolean {
   return true;
 }
 
-/** replyjob.js, as steps. The reply box under the open post: there, and empty? */
+/** replyjob.js, as steps. The reply box under the open post (id) or the home page's post box (id ""): there, and empty? */
 export function pageReplyBox(id: string): { onPost: boolean; box: boolean; empty: boolean; limited: boolean } {
   const e = document.querySelector('[data-testid="primaryColumn"] [data-testid="tweetTextarea_0"]') as HTMLElement | null;
   const t = ((document.body && document.body.innerText) || "").slice(0, 4000);
   return {
-    onPost: new RegExp("/status/" + id + "(/|$)").test(location.pathname),
+    onPost: id ? new RegExp("/status/" + id + "(/|$)").test(location.pathname) : location.pathname === "/home",
     box: !!e, empty: !!e && !(e.innerText || "").replace(/\s+/g, " ").trim(),
     limited: /who can reply|people mentioned|can reply to this/i.test(t),
   };

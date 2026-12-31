@@ -1,25 +1,25 @@
 {
- "tagline": "Search X, read profiles, posts and \"About this account\", and like, follow and reply, as your own signed-in X account.",
+ "tagline": "Search X, read profiles, posts and \"About this account\", and like, follow, reply and post, as your own signed-in X account.",
  "optInNote": "Off until you turn it on: X's terms do not allow automated use without X's consent.",
  "examples": [
-   {
-     "ask": "What are people saying about our launch today? Only posts with 50+ likes.",
-     "tool": "x_search",
-     "answer": "I searched X for posts from today with at least 50 likes. Here are the ones that mention the launch, with their numbers."
-   },
-   {
-     "ask": "Read the replies under my last post.",
-     "tool": "x_post"
-   },
-   {
-     "ask": "Reply to that question with our screenshot attached.",
-     "tool": "x_reply"
-   }
+  {
+   "ask": "What are people saying about our launch today? Only posts with 50+ likes.",
+   "tool": "x_search",
+   "answer": "I searched X for posts from today with at least 50 likes. Here are the ones that mention the launch, with their numbers."
+  },
+  {
+   "ask": "Read the replies under my last post.",
+   "tool": "x_post"
+  },
+  {
+   "ask": "Reply to that question with our screenshot attached.",
+   "tool": "x_reply"
+  }
  ],
  "title": "X (Twitter) MCP: search, profiles, posts, About this account, like, follow and reply for Claude and ChatGPT | Duo MCP",
  "description": "X (Twitter) MCP server for Claude, ChatGPT and other AI apps: search posts and people, read profiles with their posts and videos, read a post with its stats and replies, read About this account, and like, follow or reply with pictures, in your own signed-in browser. Every tool explained.",
  "intro": "These are the tools your AI gets when you turn X on and paste your X link into Claude, ChatGPT or another AI app. They read what x.com itself shows you, signed in as you: the answers X's own web page receives while the tab moves to a search, a profile or a post, so the numbers are the page's own. The writes press X's own Like, Follow and Reply buttons, paced like a person.",
- "warning": "These tools work inside your X account. X's terms do not allow automated use without X's consent, so the risk to your account is yours. X is off until you turn it on in your account. Duo MCP keeps the pace of a person: one page about every 9 to 15 seconds, at most 100 likes, 50 follows and 40 replies a day, replies at least 90 seconds apart, and a 16-minute pause whenever X answers \"too many requests\". A locked account or a sign-in screen stops X at once.",
+ "warning": "These tools work inside your X account. X's terms do not allow automated use without X's consent, so the risk to your account is yours. X is off until you turn it on in your account. Duo MCP keeps the pace of a person: one page about every 9 to 15 seconds, at most 100 likes, 50 follows and 40 replies and 10 posts a day, replies at least 90 seconds apart, and a 16-minute pause whenever X answers \"too many requests\". A locked account or a sign-in screen stops X at once.",
  "writeLabel": "Likes, follows or replies when asked",
  "jobExample": "a search over several pages",
  "shotsNote": "Screenshots: x.com's own pages, seen from our own account, with the parts each tool reads or presses marked in red. Other people's names, pictures and posts are replaced with stand-ins.",
@@ -99,6 +99,16 @@
     "Reply: pressed only with send: true, after the text and pictures are checked"
    ],
    "alt": "An X post page with the reply box under the post. Red boxes mark 1 the reply box, 2 the picture button and 3 the Reply button."
+  },
+  "x_create_post": {
+   "title": "Post, or start a thread",
+   "summary": "Writes a new post from your account, with up to 4 pictures, through the home page's own post box. Without send: true it only checks that the box is free. With send: true it pastes the text, attaches the pictures, checks both, presses Post and answers the post's link. For a thread, reply under your own post with x_reply. 10 posts a day.",
+   "marks": [
+    "The post box at the top of the home page: the tool pastes the text here",
+    "The picture button: the pictures are attached here",
+    "Post: pressed only with send: true, after the text and pictures are checked"
+   ],
+   "alt": "x.com's home page. Red boxes mark 1 the post box at the top, 2 its picture button and 3 the Post button."
   }
  }
 }

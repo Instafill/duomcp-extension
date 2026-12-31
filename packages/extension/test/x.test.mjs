@@ -13,12 +13,12 @@ const docs = JSON.parse(fs.readFileSync(path.join(here, '../../../packs/x/docs.j
 const native = fs.readFileSync(path.join(here, '../src/native/index.ts'), 'utf8');
 const manifest = JSON.parse(fs.readFileSync(path.join(here, '../manifest.json'), 'utf8'));
 
-const WRITES = ['x_like', 'x_follow', 'x_reply'];
-test('x pack: opt-in, x.com only, native steps that exist, three writes, a docs line per tool', () => {
+const WRITES = ['x_like', 'x_follow', 'x_reply', 'x_create_post'];
+test('x pack: opt-in, x.com only, native steps that exist, four writes, a docs line per tool', () => {
   assert.equal(pack.optIn, true);
   assert.deepEqual(pack.domains, ['x.com']);
   assert.ok(manifest.host_permissions.includes('https://x.com/*'));
-  assert.deepEqual(pack.tools.map((t) => t.id), ['x_status', 'x_search', 'x_profile', 'x_post', 'x_about', 'x_like', 'x_follow', 'x_reply']);
+  assert.deepEqual(pack.tools.map((t) => t.id), ['x_status', 'x_search', 'x_profile', 'x_post', 'x_about', 'x_like', 'x_follow', 'x_reply', 'x_create_post']);
   for (const t of pack.tools) {
     assert.equal(t.steps.length, 1); assert.equal(t.steps[0].op, 'native');
     assert.ok(native.includes('"' + t.steps[0].fn + '"'), t.steps[0].fn + ' is not in the extension');

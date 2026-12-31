@@ -2,7 +2,7 @@
   "id": "x",
   "name": "X",
   "optIn": true,
-  "version": "1.0.0",
+  "version": "1.1.0",
   "minInterpreter": "1",
   "domains": [
     "x.com"
@@ -293,6 +293,47 @@
           "id": "run",
           "op": "native",
           "fn": "x.reply",
+          "args": {
+            "input": "{{input}}"
+          }
+        }
+      ]
+    },
+    {
+      "id": "x_create_post",
+      "kind": "write",
+      "description": "Post on X from the signed-in account, with text and up to 4 pictures, through the home page's own post box. Without send: true it only checks that the box is free and posts nothing. With send: true it pastes the text, attaches the pictures, checks both, presses Post and answers the post's link. For a thread, post the first part, then x_reply under it with send: true. 10 posts a day, at least 90 s from a reply or another post.",
+      "input": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "maxLength": 4000,
+            "description": "The post's text, as it should appear (X counts 280 characters for most accounts)."
+          },
+          "image": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 4,
+            "x-duo-fetch": "image",
+            "description": "Pictures to attach: each an https link, an id from duo_upload_link (f_...), or data:image/<png|jpeg|webp>;base64,<data>."
+          },
+          "send": {
+            "type": "boolean",
+            "description": "true posts it. Left out: a check only, nothing is posted."
+          }
+        },
+        "required": [
+          "text"
+        ]
+      },
+      "steps": [
+        {
+          "id": "run",
+          "op": "native",
+          "fn": "x.createPost",
           "args": {
             "input": "{{input}}"
           }

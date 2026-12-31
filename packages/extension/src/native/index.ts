@@ -6,6 +6,7 @@ import * as etsyMessages from "./etsy/messages";
 import * as mj from "./midjourney/index";
 import * as gsc from "./gsc/index";
 import * as x from "./x/index";
+import * as chatgpt from "./chatgpt/index";
 
 export interface NativeCall { pack: PackManifest; tabId: number; args: Record<string, unknown>; progress: (t: string) => void }
 export type NativeFn = (c: NativeCall) => Promise<{ text: string; data?: unknown; images?: string[] }>;
@@ -46,4 +47,9 @@ export const NATIVE: Record<string, NativeFn> = {
   "x.like": x.like,
   "x.follow": x.follow,
   "x.reply": x.reply,
+  "x.createPost": x.createPost,
+  "chatgpt.status": chatgpt.status,
+  "chatgpt.list": chatgpt.list,
+  "chatgpt.details": chatgpt.details,
+  "chatgpt.search": chatgpt.search,
 };

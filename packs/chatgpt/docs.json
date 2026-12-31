@@ -1,0 +1,64 @@
+{
+ "tagline": "Read ChatGPT's plugin directory as its page shows it: each category's list in order, whole listings, and what ChatGPT's own search finds.",
+ "optInNote": "Off until you turn it on: OpenAI's terms do not allow automated access to ChatGPT.",
+ "examples": [
+  {
+   "ask": "Which plugins are featured in ChatGPT's directory today, in order?",
+   "tool": "chatgpt_plugin_list",
+   "answer": "I read the Featured list from chatgpt.com/plugins. Here are its plugins in the order the page shows them."
+  },
+  {
+   "ask": "Where does our plugin come up when someone searches ChatGPT's plugins for \"calendar\"?",
+   "tool": "chatgpt_plugin_search"
+  },
+  {
+   "ask": "Read these three listings whole: who made them, their example prompts and their skills.",
+   "tool": "chatgpt_plugin_details"
+  }
+ ],
+ "title": "ChatGPT plugin directory MCP: category lists, listings and plugin search for Claude and ChatGPT | Duo MCP",
+ "description": "ChatGPT plugin directory MCP server for Claude, ChatGPT and other AI apps: each category's list of chatgpt.com/plugins in the page's own order, whole listings (developer, descriptions, prompts, skills, screenshots), and the results of ChatGPT's own plugin search, read in your own browser. Every tool explained.",
+ "intro": "These are the tools your AI gets when you turn ChatGPT on and paste your ChatGPT link into Claude, ChatGPT or another AI app. OpenAI publishes no API for its plugin directory. The directory page reads its lists and listings from chatgpt.com in your browser, and these tools read the same data the same way, one request at a time. Search is typed into the page's own \"Search plugins\" box, the way a person searches, so the order is ChatGPT's own.",
+ "warning": "These tools work in your browser's ChatGPT session. OpenAI's terms do not allow automated access to ChatGPT, so the risk to that account is yours: we suggest a separate free ChatGPT account for this, not the one you use every day. ChatGPT is off until you turn it on in your account. Duo MCP reads at a person's pace: one request about every second, at most 30 listings or one search a call, 8,000 requests and 600 searches a day, and a 15-minute pause whenever ChatGPT answers \"too many requests\". A Cloudflare \"Verify you are human\" check stops ChatGPT at once, until a person clears it.",
+ "writeLabel": "Reads only",
+ "jobExample": "30 listings at a time",
+ "shotsNote": "Screenshots: chatgpt.com's own plugin directory pages, with the parts each tool reads marked in red.",
+ "tools": {
+  "chatgpt_status": {
+   "title": "Check the browser",
+   "summary": "Whether the Duo MCP tab is on chatgpt.com/plugins, whether someone is signed in to ChatGPT there, whether the \"Search plugins\" box is on the page, and how many requests and searches are left today. Stops at a Cloudflare check or a sign-in page. Changes nothing.",
+   "marks": [
+    "The account button (or Log in, when nobody is signed in): the tool reads which one the page shows",
+    "The \"Search plugins\" box the search tool types into"
+   ],
+   "alt": "chatgpt.com's plugin directory. Red boxes mark 1 the account area at the top right and 2 the Search plugins box."
+  },
+  "chatgpt_plugin_list": {
+   "title": "A category's list, in order",
+   "summary": "One page of a category of the directory (Featured, New and noteworthy, Productivity, Sales and the rest) with the plugins in the order the directory shows them, which is each plugin's place in the list, and each plugin's entry as the page receives it. About 650 plugins a page; the next page comes with the token it hands back. Changes nothing.",
+   "marks": [
+    "The categories: one list per category",
+    "A category's plugins, in the directory's order: the tool reads every one, with its place"
+   ],
+   "alt": "chatgpt.com's plugin directory. Red boxes mark 1 the category tabs and 2 the plugins of one category in order."
+  },
+  "chatgpt_plugin_details": {
+   "title": "Listings, whole",
+   "summary": "The whole listing of up to 30 plugins, as each plugin's page receives it: name, developer, short and long description, website and policies, example prompts, screenshots, skills, MCP servers and release. A plugin ChatGPT no longer knows comes back as not found. About one listing a second. Changes nothing.",
+   "marks": [
+    "The plugin's name, developer and short description",
+    "The long description, example prompts and the rest of the listing"
+   ],
+   "alt": "A plugin's page in ChatGPT's directory. Red boxes mark 1 its name and developer and 2 the description and example prompts."
+  },
+  "chatgpt_plugin_search": {
+   "title": "ChatGPT's own plugin search",
+   "summary": "What the directory's search box finds for some words, in ChatGPT's order, up to the 50 the page shows: the tool types the words into the \"Search plugins\" box and reads the results once the list stops changing. One search a call. Changes nothing.",
+   "marks": [
+    "The \"Search plugins\" box: the tool types the words here",
+    "The results, in ChatGPT's order: the tool reads each plugin's id from its link"
+   ],
+   "alt": "chatgpt.com's plugin directory with a search typed in. Red boxes mark 1 the Search plugins box and 2 the result list."
+  }
+ }
+}

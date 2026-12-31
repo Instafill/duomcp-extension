@@ -1,0 +1,139 @@
+{
+  "id": "chatgpt",
+  "name": "ChatGPT",
+  "optIn": true,
+  "version": "1.0.0",
+  "minInterpreter": "1",
+  "domains": [
+    "chatgpt.com"
+  ],
+  "pacing": {
+    "minGapMs": 5000,
+    "jitterMs": 3000,
+    "dailyCaps": {
+      "pageLoads": 300,
+      "runs": 2000
+    }
+  },
+  "tools": [
+    {
+      "id": "chatgpt_status",
+      "kind": "read",
+      "description": "Whether this browser's Duo MCP tab is on chatgpt.com/plugins, whether someone is signed in to ChatGPT there, whether the \"Search plugins\" box is on the page, and how many directory requests and searches are left today. Stops at a Cloudflare check or a sign-in page. Changes nothing.",
+      "input": {
+        "type": "object",
+        "properties": {}
+      },
+      "steps": [
+        {
+          "id": "run",
+          "op": "native",
+          "fn": "chatgpt.status",
+          "args": {
+            "input": "{{input}}"
+          }
+        }
+      ]
+    },
+    {
+      "id": "chatgpt_plugin_list",
+      "kind": "read",
+      "description": "One page of one category list of ChatGPT's plugin directory (chatgpt.com/plugins), as the directory page reads it: the plugin ids in the directory's own order (their place in the list) with each raw list entry, and next_page_token for the next page (about 650 plugins a page; null on the last). A page too large for one answer comes in parts: page_ids always lists the whole page in order, and parts says how many calls with part 0, 1, ... carry its entries. featured and new-and-noteworthy are OpenAI's curated lists. One request a page. Changes nothing.",
+      "input": {
+        "type": "object",
+        "properties": {
+          "category": {
+            "type": "string",
+            "maxLength": 60,
+            "description": "A category slug: featured, new-and-noteworthy, small-business, real-estate, productivity, communication, creativity, developer-tools, healthcare, finance, travel, entertainment, education-and-research, sales, business-and-operations, data-and-analytics, scientific-research, security, other."
+          },
+          "page_token": {
+            "type": "string",
+            "maxLength": 2000,
+            "description": "next_page_token from the previous page of the same category; leave out for the first page."
+          },
+          "part": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 50,
+            "description": "Which part of a large page (0, the default, first): the answer's parts says how many there are."
+          }
+        },
+        "required": [
+          "category"
+        ]
+      },
+      "steps": [
+        {
+          "id": "run",
+          "op": "native",
+          "fn": "chatgpt.list",
+          "args": {
+            "input": "{{input}}"
+          }
+        }
+      ]
+    },
+    {
+      "id": "chatgpt_plugin_details",
+      "kind": "read",
+      "description": "The whole listing of up to 30 plugins of ChatGPT's plugin directory, as the plugin's page reads it (developer, descriptions, website, example prompts, screenshots, skills, MCP servers, release), raw, or found: false for an id ChatGPT does not know (404). One request at a time, about one a second. Changes nothing.",
+      "input": {
+        "type": "object",
+        "properties": {
+          "ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 300
+            },
+            "minItems": 1,
+            "maxItems": 30,
+            "description": "Plugin ids (plugin_asdk_app_..., plugin_connector_...) or chatgpt.com/plugins/<id> links, up to 30."
+          }
+        },
+        "required": [
+          "ids"
+        ]
+      },
+      "steps": [
+        {
+          "id": "run",
+          "op": "native",
+          "fn": "chatgpt.details",
+          "args": {
+            "input": "{{input}}"
+          }
+        }
+      ]
+    },
+    {
+      "id": "chatgpt_plugin_search",
+      "kind": "read",
+      "description": "What ChatGPT's own plugin search finds for some words, in ChatGPT's order (at most 50, as the page shows): the words are typed into the \"Search plugins\" box on chatgpt.com/plugins and the result ids are read once the list stops changing. One search a call. Changes nothing.",
+      "input": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "maxLength": 200,
+            "description": "The words, as a person would type them (e.g. \"calendar\", \"seo\")."
+          }
+        },
+        "required": [
+          "query"
+        ]
+      },
+      "steps": [
+        {
+          "id": "run",
+          "op": "native",
+          "fn": "chatgpt.search",
+          "args": {
+            "input": "{{input}}"
+          }
+        }
+      ]
+    }
+  ]
+}

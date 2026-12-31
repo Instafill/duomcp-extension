@@ -24,7 +24,7 @@ const HOME = "https://x.com/home";
 const PROFILE_OPS = "(?!UserByScreenName$)User[A-Za-z]*(Tweets|Media|Timeline|Replies|Posts)[A-Za-z]*";
 const POST_OPS = "TweetDetail|TweetResultByRestId|[A-Za-z]*(Conversation|PostDetail|TweetDetail)[A-Za-z]*";
 export const COOL_MS = 16 * 60000;
-export const WRITE_CAPS: Record<string, number> = { like: 100, follow: 50, reply: 40 }; // a day (local time)
+export const WRITE_CAPS: Record<string, number> = { like: 100, follow: 50, reply: 40, post: 10 }; // a day (local time)
 export const WRITE_GAP_MS = 20000; // between any two writes
 export const REPLY_GAP_MS = 90000; // between two replies
 const sleep = Tab.sleep;
@@ -131,13 +131,13 @@ async function until<T>(f: () => Promise<T>, ok: (v: T) => boolean, ms: number):
 }
 
 // ---- writes: caps and spacing ----
-async function writeGate(kind: "like" | "follow" | "reply"): Promise<() => Promise<void>> {
+async function writeGate(kind: "like" | "follow" | "reply" | "post"): Promise<() => Promise<void>> {
   const day = new Date().toDateString();
   const { xWrites } = (await chrome.storage.local.get("xWrites")) as { xWrites?: { day: string; n: Record<string, number>; last: number; lastReply: number } };
   const st = xWrites && xWrites.day === day ? xWrites : { day, n: {}, last: xWrites?.last || 0, lastReply: xWrites?.lastReply || 0 };
   const n = st.n[kind] || 0;
   if (n >= WRITE_CAPS[kind]) throw new ToolError(`rate limit: ${WRITE_CAPS[kind]} ${kind === "reply" ? "replies" : kind + "s"} today, Duo MCP's daily cap for X; it opens again at midnight`);
-  const next = Math.max(st.last + WRITE_GAP_MS, kind === "reply" ? st.lastReply + REPLY_GAP_MS : 0);
+  const next = Math.max(st.last + WRITE_GAP_MS, kind === "reply" || kind === "post" ? st.lastReply + REPLY_GAP_MS : 0);
   const wait = next - Date.now();
   if (wait > 60000) throw new ToolError(`rate limit: the next X ${kind} is allowed at ${clock(next)} (replies at least ${REPLY_GAP_MS / 1000} s apart, any two writes ${WRITE_GAP_MS / 1000} s)`);
   if (wait > 0) await sleep(wait + Math.floor(Math.random() * 3000));
@@ -145,7 +145,7 @@ async function writeGate(kind: "like" | "follow" | "reply"): Promise<() => Promi
     const now = Date.now();
     const { xWrites: cur } = (await chrome.storage.local.get("xWrites")) as { xWrites?: any };
     const s = cur && cur.day === day ? cur : { day, n: {}, last: 0, lastReply: 0 };
-    s.n[kind] = (s.n[kind] || 0) + 1; s.last = now; if (kind === "reply") s.lastReply = now;
+    s.n[kind] = (s.n[kind] || 0) + 1; s.last = now; if (kind === "reply" || kind === "post") s.lastReply = now;
     await chrome.storage.local.set({ xWrites: s });
   };
 }
@@ -339,3 +339,53 @@ export async function reply(c: NativeCall): Promise<{ text: string; data: unknow
   const url = r.reply_id ? `https://x.com/${me || "i"}/status/${r.reply_id}` : r.url || null;
   return { text: "Replied under " + focal.url + (url ? ": " + url : "") + (r.why ? " (" + r.why + ")" : ""), data: { post: p.id, sent: true, reply_id: r.reply_id || (url ? url.split("/status/")[1] : null), url, pictures: imgs.length } };
 }
+
+/** A new post from the signed-in account, through the home page's own post box (text and up to 4 pictures). A check
+ *  unless send: true. A thread: post the first, then x_reply under it with send: true. */
+export async function createPost(c: NativeCall): Promise<{ text: string; data: unknown }> {
+  const i = inputOf(c);
+  const text = String(i.text || "").trim();
+  if (!text) throw new ToolError("text is empty");
+  if (text.length > 4000) throw new ToolError("text is longer than 4000 characters");
+  const refs: FileRef[] = Array.isArray(i.image) ? i.image : [];
+  if (refs.length > 4) throw new ToolError("at most 4 pictures in a post");
+  const send = i.send === true;
+  const done = send ? await writeGate("post") : async () => undefined;
+  await open(c, "/home", "HomeTimeline|HomeLatestTimeline");
+  const imgs: { b64: string; type: string; name: string }[] = [];
+  for (const [n, ref] of refs.entries()) {
+    const f = await fetchFile(ref);
+    const type = /^image\/(png|jpeg|webp|gif)$/.test(f.type) ? f.type : "image/png";
+    imgs.push({ b64: f.b64, type, name: "picture-" + (n + 1) + "." + (type === "image/jpeg" ? "jpg" : type.slice(6)) });
+  }
+  c.progress(send ? "writing the post" : "checking the post box");
+  const box = await until(() => Tab.inPage(c.tabId, pageReplyBox, [""], 15000), (v) => v.box || !v.onPost, 15000);
+  if (!box.onPost) throw new ToolError("the tab is not on the home page");
+  if (!box.box) throw new ToolError("no post box on the home page");
+  if (!box.empty) throw new ToolError("the post box is not empty (a draft is in it); nothing was changed");
+  if (!send) return { text: `Checked: the home page's post box is free. Nothing was posted; call again with send: true to post${imgs.length ? " with " + imgs.length + " picture(s)" : ""}.`, data: { sent: false } };
+  const norm = (x: string) => x.replace(/\s+/g, " ").trim();
+  await Tab.inPage(c.tabId, pageReplyFocus, [], 15000);
+  await sleep(500);
+  await Tab.inPage(c.tabId, pageReplyPaste, [text], 15000);
+  await until(() => Tab.inPage(c.tabId, pageReplyCheck, [], 15000), (v) => v.text === norm(text), 5000);
+  if (imgs.length) {
+    if (!(await Tab.inPage(c.tabId, pageReplyAttach, [imgs], 60000))) throw new ToolError("no picture input in the reply box; the text is in the box (a draft), nothing sent");
+    c.progress("attaching " + imgs.length + " picture(s)");
+  }
+  const chk = await until(() => Tab.inPage(c.tabId, pageReplyCheck, [], 15000), (v) => v.text === norm(text) && v.pictures >= imgs.length && v.ready, 25000);
+  if (chk.text !== norm(text)) throw new ToolError("the text in the box is not the text given; nothing sent (the box holds a draft)");
+  if (chk.pictures < imgs.length) throw new ToolError("the pictures were not attached; nothing sent (the box holds a draft)");
+  if (!chk.ready) throw new ToolError("the Post button is not active (too long for this account?); nothing sent (the box holds a draft)");
+  c.progress("pressing Post");
+  const since = await Tab.inPage(c.tabId, pageReplyPress, [], 15000);
+  if (!since) throw new ToolError("no Post button; nothing sent");
+  const res = await until(() => Tab.inPage(c.tabId, pageReplyResult, [since], 15000), (v) => !!(v.id || v.refused || v.url), 20000);
+  if (res.refused) throw new ToolError("X refused the post: " + res.refused);
+  if (!res.id && !res.url && !res.cleared) throw new ToolError("Post was pressed, but X did not confirm and the box still holds the text: check the post before trying again");
+  await done();
+  const me = await Tab.inPage(c.tabId, pageState, [], 15000).then((s) => s.me).catch(() => null);
+  const url = res.id ? `https://x.com/${me || "i"}/status/${res.id}` : res.url || null;
+  return { text: "Posted" + (url ? ": " + url : " (the box emptied, but X's answer with the post's id was not seen)"), data: { sent: true, post_id: res.id || (url ? url.split("/status/")[1] : null), url, pictures: imgs.length } };
+}
+
